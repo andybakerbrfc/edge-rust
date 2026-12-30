@@ -28,6 +28,10 @@
 
 #include "ddf/types.h"
 
+// Implemented in Rust: see src/random.rs
+
+extern "C" {
+
 int M_Random(void);
 int P_Random(void);
 int P_RandomNegPos(void);
@@ -37,6 +41,8 @@ bool P_RandomTest(percent_t chance);
 // Savegame support
 int P_ReadRandomState(void);
 void P_WriteRandomState(int value);
+
+} // extern "C"
 
 #endif // __M_RANDOM__
 

@@ -17,7 +17,7 @@
 //----------------------------------------------------------------------------
 
 #include "i_defs.h"
-#include "i_sdlinc.h"  // needed for proper SDL main linkage
+#include "i_sdlinc.h"
 
 #include "epi/exe_path.h"
 
@@ -30,7 +30,8 @@ const char *win32_exe_path = ".";
 
 extern "C" {
 
-int main(int argc, char *argv[])
+// called by main() in src/main.rs
+int edge_main(int argc, char *argv[])
 {
 	// FIXME: setup argument handler NOW
 	bool allow_coredump = false;

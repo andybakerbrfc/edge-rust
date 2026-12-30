@@ -1,0 +1,31 @@
+[package]
+name = "edge"
+version = "1.35.0"
+edition = "2024"
+description = "EDGE - Enhanced Doom Game Engine"
+license = "GPL-2.0-or-later"
+publish = false
+build = "build.rs"
+# lets Cargo refuse a second copy of the C++ half in one program
+links = "edge_cpp"
+
+[lib]
+name = "edge"
+
+[[bin]]
+name = "edge"
+path = "src/main.rs"
+# there is nothing to unit test in main.rs, and `cargo doc` output
+# would collide with the library of the same name
+test = false
+doc = false
+
+[build-dependencies]
+cc = { version = "1", features = ["parallel"] }
+
+# A panic must never unwind into C++ frames.
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
