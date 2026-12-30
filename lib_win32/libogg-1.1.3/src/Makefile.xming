@@ -1,0 +1,14 @@
+#
+
+CC=i586-mingw32msvc-gcc
+AR=i586-mingw32msvc-ar
+RANLIB=i586-mingw32msvc-ranlib
+
+CFLAGS=-O -Wall -I../include
+
+all: libogg.a
+
+libogg.a: framing.o bitwise.o
+	$(AR) rc $@ $^
+	$(RANLIB) $@
+
