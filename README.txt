@@ -9,6 +9,7 @@ Website: http://edge.sourceforge.net
 Archive listing:
   * edge135.exe        - EDGE Executable
   * edge.wad           - EDGE WAD Information, version 6.1
+  * edgeds.wad         - Standard DDF and RTS files and status bar for DOOM
   * demo-XXXX.wad      - Demos of various EDGE features
   * SDL.dll            - Simple DirectMedia Layer, version 1.2.13
   * Changelog-135.txt  - Changes since 1.34

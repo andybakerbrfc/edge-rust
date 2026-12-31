@@ -13,13 +13,15 @@ pub enum FileKind {
     PWad = 1,
     /// EDGE.WAD
     EWad = 2,
+    /// EDGEDS.WAD
+    DWad = 3,
     /// A converted DeHackEd patch.
-    HWad = 4,
+    HWad = 5,
     /// A single lump.
-    Lump = 5,
-    Ddf = 6,
-    Rts = 8,
-    DeHackEd = 9,
+    Lump = 6,
+    Ddf = 7,
+    Rts = 9,
+    DeHackEd = 10,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,13 +37,18 @@ const IWADS: [&str; 7] = [
 
 const EDGE_WAD: &str = "edge.wad";
 
+/// The standard DDF and RTS files and the status bar script for Doom.
+const DEFINITIONS_WAD: &str = "edgeds.wad";
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct MainWads {
     pub iwad: Vec<u8>,
     pub edge_wad: Vec<u8>,
+    /// Not required: other files can supply the definitions.
+    pub definitions_wad: Option<Vec<u8>>,
 }
 
-/// Finds the IWAD and EDGE.WAD.  `doom_wad_dir` is the DOOMWADDIR environment
+/// Finds the IWAD, EDGE.WAD and EDGEDS.WAD.  `doom_wad_dir` is the DOOMWADDIR environment
 /// variable.
 pub fn find_main_wads(
     args: &Args,
@@ -93,13 +100,20 @@ pub fn find_main_wads(
         file
     };
 
-    let edge_wad = [iwad_dir, game_dir]
-        .iter()
-        .map(|dir| path::join(dir, EDGE_WAD.as_bytes()))
-        .find(|file| is_readable(file))
+    let find = |name: &str| {
+        [iwad_dir, game_dir]
+            .iter()
+            .map(|dir| path::join(dir, name.as_bytes()))
+            .find(|file| is_readable(file))
+    };
+    let edge_wad = find(EDGE_WAD)
         .ok_or_else(|| format!("IdentifyVersion: Could not find required {EDGE_WAD}!\n"))?;
 
-    Ok(MainWads { iwad, edge_wad })
+    Ok(MainWads {
+        iwad,
+        edge_wad,
+        definitions_wad: find(DEFINITIONS_WAD),
+    })
 }
 
 /// The files given on the command line, in loading order.
@@ -175,119 +189,4 @@ fn kind_of(name: &[u8]) -> Result<FileKind, String> {
     } else {
         FileKind::Lump
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::args::tests::args;
-
-    /// A temporary directory holding some empty files.
-    struct TempDir(std::path::PathBuf);
-
-    impl TempDir {
-        fn new(name: &str, files: &[&str]) -> Self {
-            let dir =
-                std::env::temp_dir().join(format!("edge-files-{name}-{}", std::process::id()));
-            let _ = std::fs::remove_dir_all(&dir);
-            std::fs::create_dir_all(&dir).unwrap();
-            for file in files {
-                std::fs::write(dir.join(file), "").unwrap();
-            }
-            Self(dir)
-        }
-        fn name(&self) -> &str {
-            self.0.to_str().unwrap()
-        }
-        fn file(&self, name: &str) -> Vec<u8> {
-            format!("{}/{name}", self.name()).into_bytes()
-        }
-    }
-
-    impl Drop for TempDir {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-
-    fn files(list: &[&str]) -> Vec<(String, FileKind)> {
-        command_line_files(&args(list), b"game")
-            .unwrap()
-            .iter()
-            .map(|f| (show(&f.name), f.kind))
-            .collect()
-    }
-
-    #[test]
-    fn doom2_is_preferred() {
-        let dir = TempDir::new("prefer", &["doom.wad", "doom2.wad", "edge.wad"]);
-        let wads = find_main_wads(&args(&["-iwad", dir.name()]), b".", None).unwrap();
-        assert_eq!(wads.iwad, dir.file("doom2.wad"));
-        assert_eq!(wads.edge_wad, dir.file("edge.wad"));
-    }
-
-    #[test]
-    fn iwad_name_gets_extension_and_directory() {
-        let dir = TempDir::new("name", &["tnt.wad", "edge.wad"]);
-        let env = Some(dir.name().as_bytes());
-        let wads = find_main_wads(&args(&["-iwad", "tnt"]), b".", env).unwrap();
-        assert_eq!(wads.iwad, dir.file("tnt.wad"));
-    }
-
-    #[test]
-    fn game_directory_is_searched_last() {
-        let iwads = TempDir::new("iwads", &["tnt.wad"]);
-        let game = TempDir::new("game", &["doom2.wad", "edge.wad"]);
-        let env = Some(iwads.name().as_bytes());
-        let wads = find_main_wads(&args(&[]), game.name().as_bytes(), env).unwrap();
-        assert_eq!(wads.iwad, iwads.file("tnt.wad"));
-        assert_eq!(wads.edge_wad, game.file("edge.wad"));
-    }
-
-    #[test]
-    fn missing_wads() {
-        let empty = TempDir::new("empty", &[]);
-        let dir = empty.name();
-        let find = |list: &[&str]| find_main_wads(&args(list), dir.as_bytes(), None).unwrap_err();
-        assert!(find(&["-iwad", dir]).contains("No IWADS found"));
-        assert!(find(&["-iwad", "nope"]).contains("Unable to add specified 'nope.wad'"));
-
-        let no_edge = TempDir::new("no-edge", &["doom.wad"]);
-        let error = find_main_wads(
-            &args(&["-iwad", no_edge.name()]),
-            no_edge.name().as_bytes(),
-            None,
-        );
-        assert!(error.unwrap_err().contains("required edge.wad"));
-    }
-
-    #[test]
-    fn kinds_and_loading_order() {
-        assert_eq!(
-            files(&[
-                "loose.WAD", "-deh", "p.bex", "-file", "a.wad", "/abs/b.ddf", "-fast", "-script",
-                "s.rts", "-FILE", "c.hwa", "lump",
-            ]),
-            [
-                ("game/loose.WAD".to_owned(), FileKind::PWad),
-                ("game/a.wad".to_owned(), FileKind::PWad),
-                ("/abs/b.ddf".to_owned(), FileKind::Ddf),
-                ("game/c.hwa".to_owned(), FileKind::HWad),
-                ("game/lump".to_owned(), FileKind::Lump),
-                ("game/s.rts".to_owned(), FileKind::Rts),
-                ("game/p.bex".to_owned(), FileKind::DeHackEd),
-            ]
-        );
-    }
-
-    #[test]
-    fn unsuitable_files_are_refused() {
-        let error = |list: &[&str]| command_line_files(&args(list), b".").unwrap_err();
-        assert_eq!(
-            error(&["-script", "a.wad"]),
-            "Illegal filename for -script: a.wad\n"
-        );
-        assert_eq!(error(&["-deh", "a.RTS"]), "Illegal filename for -deh: a.RTS\n");
-        assert!(error(&["-file", "a.edm"]).contains("no longer supported"));
-    }
 }

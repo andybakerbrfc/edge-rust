@@ -150,6 +150,10 @@ fn add_main_wads(args: &Args, game_dir: &[u8]) {
     debug(&format!("IWAD BASE = [{}]\n", show(base)));
 
     add_file(&wads.edge_wad, FileKind::EWad);
+    match &wads.definitions_wad {
+        Some(file) => add_file(file, FileKind::DWad),
+        None => print("No edgeds.wad found: the DDF files must come from elsewhere\n"),
+    }
 }
 
 fn start_first_game(args: &Args) {

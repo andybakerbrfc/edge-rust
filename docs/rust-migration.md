@@ -15,7 +15,7 @@ The components, files and data structures are listed in [edge-components.md](edg
 Settled:
 
 - **Windows and macOS** will be supported again. Their files stay until each has a working Rust replacement, see [Windows and macOS](#windows-and-macos).
-- **MUS and MIDI music** must keep working. Timidity is ported, not replaced: `rustysynth` needs SoundFont files instead of GUS patches, and existing `timidity.cfg` setups would stop working. The native Windows player is kept for the Windows version.
+- **MUS and MIDI music** must keep working. **`rustysynth` is the preferred replacement for Timidity**, so `cpp/timidity/` is not ported. It plays SoundFont files (`.sf2`) instead of GUS patches, so existing `timidity.cfg` setups will stop working. The native Windows player is kept for the Windows version.
 - **Old savegames** need not load. The Rust version may use a new file format.
 
 Still open:
@@ -26,6 +26,7 @@ Still open:
 | 2 | Accept new reference recordings made with standard floating point? | Yes, see [Floating point](#floating-point) |
 | 3 | Multiplayer over a network does not work in this version. Port the disabled code? | No. Port only the tic scheduling |
 | 4 | Modernise the renderer during the port? | No. Port the OpenGL 1.x calls as they are; change the design afterwards |
+| 5 | Should EDGE ship a SoundFont for `rustysynth`, or must the user install one? | Decide in step 8, after comparing the size and sound of a few files |
 
 ## Floating point
 
@@ -89,7 +90,7 @@ Linux stays the only tested platform during the port, but nothing should make th
 - **Already Linux-only:** the Rust startup code uses `std::os::unix` to treat file names as bytes. Windows names are UTF-16, so this needs `OsString` or `PathBuf`, or a conversion in one place.
 - **Shared types:** `long` has 32 bits on 64-bit Windows and 64 bits on Linux. `fixed22_t` in `s_blit.h` is an `unsigned long`; use `u32` or `u64` in Rust as appropriate.
 - **OpenGL on macOS** offers the fixed-function calls only in its old 2.1 context, which Apple has deprecated. It is enough for a direct port of the renderer.
-- **Music:** `w32_mus.cc` plays MUS through the Windows `midiOut` functions. On Linux, `I_PlayNativeMusic` returns nothing and Timidity plays instead. Keep that choice as a `NativeMusic` interface with an optional implementation per system.
+- **Music:** `w32_mus.cc` plays MUS through the Windows `midiOut` functions. On Linux, `I_PlayNativeMusic` returns nothing and Timidity plays instead (`rustysynth` after step 8). Keep that choice as a `NativeMusic` interface with an optional implementation per system.
 - **Check early.** Once the Rust parts build alone, let CI run `cargo check` for a Windows and a macOS target.
 
 ## Method
@@ -152,14 +153,14 @@ The four gameplay tests are the main protection, but each plays only one minute 
 
 Of the 105 functions in `p_action.cc`, 65 never run. Teleporters are not tested at all. Code that runs in the renderer, menus and so on is also not *checked* by these tests, which only compare the game state.
 
-Add the following before the step that needs them. In every case the reference is recorded from the C++ code and stored in `tests/`.
+Add the following before the step that needs them. In every case the reference is recorded from the C++ code and stored in `tests/`. Unit tests follow the [coding standards](coding-standards.md#unit-tests).
 
 | Test | Compares | For step |
 |---|---|---|
 | Converters | Output files byte by byte: HWA for a set of DEH and BEX patches, GWA for a set of WADs | 1 |
 | COAL | Bytecode listing and results of test scripts | 1 |
 | WAD directory | Name, size, kind, order and checksum of every lump | 2 |
-| Definitions | Text dump of all DDF lists and states, for `edge.wad` alone and with modified DDF, TNT and Plutonia | 3 |
+| Definitions | Text dump of all DDF lists and states, for `edgeds.wad` alone and with modified DDF, TNT and Plutonia | 3 |
 | More gameplay | Longer recordings on more maps, with doors, lifts, crushers, teleporters, switches, the boss brain, extrafloors, BOOM line types and RTS scripts | 4 |
 | Checksum of more state | Movers, lights, buttons, weapon states and triggers. Today only sector heights and light, objects, and player health, armour and ammo are included | 4 |
 | Savegames | Save, load, continue, and compare with an uninterrupted game, also across a hub | 6 |
@@ -176,13 +177,13 @@ Game data with a restrictive licence cannot be stored in the repository. Use the
 |---:|---|---:|---|
 | 0 | Preparation | | Yes, once and on purpose |
 | 1 | DEH_EDGE, glBSP, COAL | 32,459 | glBSP |
-| 2 | WAD and resources | 6,268 | Yes |
+| 2 | WAD and resources | 6,277 | Yes |
 | 3 | DDF definitions | 19,616 | Yes |
 | 4 | World and play simulation | 25,682 | **Yes, the most** |
 | 5 | RTS scripts | 5,280 | Yes |
 | 6 | Savegames | 7,542 | After loading |
 | 7 | Game flow and input, networking | 8,114 | Yes |
-| 8 | Sound and music, Timidity | 13,678 | No |
+| 8 | Sound and music, replacing Timidity | 13,678 (8,385 of them replaced) | No |
 | 9 | Renderer | 16,454 | Hardly, see step 9 |
 | 10 | HUD, automap, COAL bindings, console, menus | 14,168 | No |
 | 11 | Platform layer | 2,398 | Input only |
@@ -301,15 +302,17 @@ If a test fails, record the state checksum per object instead of per tic, and co
 
 **Done when** the gameplay tests pass without any C++ in the tic, apart from calls to sound, drawing and menus.
 
-### Step 8: Sound and music, Timidity
+### Step 8: Sound and music, replacing Timidity
 
-`src/audio/`: `s_blit.cc`, `s_cache.cc`, `s_sound.cc`, `s_music.cc`, `s_ogg.cc`, `s_timid.cc`, then `timidity/`. `w32_mus.cc` follows when the Windows version is restored.
+`src/audio/`: `s_blit.cc`, `s_cache.cc`, `s_sound.cc`, `s_music.cc`, `s_ogg.cc`, then a `rustysynth` player instead of `s_timid.cc` and `timidity/`. `w32_mus.cc` follows when the Windows version is restored.
 
 - The mixer state goes into one `Mutex<Mixer>` that the audio callback locks. It replaces `I_LockAudio`.
 - Playing sounds hold a pointer to the position of an object, which is dangerous when the object is removed. Copy the position into the mixer once per tic, and stop using pointers.
 - Read WAV with the ported loader, since it supports ADPCM. For OGG use `lewton`; its output may differ slightly from libvorbis.
-- **MUS** is the format of the original Doom music, so it is needed on every platform. `mus_2_midi.cc` converts it for Timidity and must give identical MIDI files.
-- Timidity: the 64 fields of `Voice` and the global tables become one `Synth` structure.
+- **MUS** is the format of the original Doom music, so it is needed on every platform. `mus_2_midi.cc` converts it to MIDI, which `rustysynth` needs as well. Port it, and check that it gives identical MIDI files.
+- **MIDI: `rustysynth`** (MIT licence, pure Rust, so the same on every platform). It fills a buffer with samples, which goes to the existing music queue. `s_timid.cc` is the only file that calls Timidity, so the change is limited to this file and its setting (`timidity_quiet` in `edge.cfg`, *Timidity Factor* in the menu), which becomes a volume setting or goes away.
+- **SoundFont.** `rustysynth` has no instruments of its own. Look for an `.sf2` file given by the user, then in the game directory, then in the system directories. Without one, continue without MIDI music and say so in the log. Fedora has a suitable file under the MIT licence in `fluid-soundfont-gm`. Whether EDGE ships one is [still open](#decisions).
+- **Try it first.** Play the Doom and Doom II music through `rustysynth` before deleting `cpp/timidity/`. It has not been tested with EDGE yet. The music will sound different from Timidity, because the instruments are different.
 
 **Done when** the mixer test matches, and effects and all music types have been checked by ear.
 
@@ -365,7 +368,7 @@ If a test fails, record the state checksum per object instead of per tic, and co
    | `math_random`, `mersenne_twist`, `fxp_*`, `pri_heap` | Check for users, otherwise drop |
 
 3. Delete the engine core (`e_bridge.cc`, `e_display.cc`, `z_zone.cc`), `src/bridge.rs` and the rest of `cpp/`, except Windows and macOS files that have no replacement yet. Move those to `reference/`.
-4. Reduce `build.rs` to creating `edge.wad`, and write that part in Rust instead of Python. Remove the `cc` and `links` entries from `Cargo.toml`.
+4. Reduce `build.rs` to creating `edge.wad` and `edgeds.wad`, and write that part in Rust instead of Python. Remove the `cc` and `links` entries from `Cargo.toml`.
 5. Replace the pointers in the world as described in [Removing the pointers](#removing-the-pointers), with the gameplay tests after each change.
 6. Remove `#[repr(C)]`, `no_mangle` and the remaining `unsafe`, except for OpenGL.
 
@@ -383,6 +386,7 @@ Versions as published on 31 December 2026. Each is optional: a small amount of p
 | JPEG writing (screenshots) | `jpeg-encoder` | 0.7.1 |
 | Checksums | `md-5`, `crc32fast` | 0.11.0 / 1.5.6 |
 | OGG Vorbis | `lewton` | 0.10.2 |
+| MIDI music, preferred replacement for Timidity | `rustysynth` | 1.3.8 |
 | OpenGL bindings | `gl_generator` | 0.14.0 |
 | Window, input, sound | `sdl3` or `sdl2` | 0.24.0 / 0.39.0 |
 

@@ -1,5 +1,5 @@
 //! Builds the parts of EDGE which are still C++ (everything under `cpp/`)
-//! and packs the standard definitions into `edge.wad`.
+//! and creates `edge.wad` and `edgeds.wad`.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -48,7 +48,7 @@ fn main() {
     // flush denormal floats to zero.  Gameplay must not change, so keep it.
     println!("cargo:rustc-link-arg-bins=-ffast-math");
 
-    build_edge_wad();
+    build_wads();
 }
 
 /// All files in `dir` with the extension `ext`, minus the excluded ones.
@@ -113,9 +113,9 @@ fn build_cpp() {
     build.compile("edge_cpp");
 }
 
-/// The engine looks for edge.wad in the current directory, so it is written
-/// to the project root (where `cargo run` starts) and not to OUT_DIR.
-fn build_edge_wad() {
+/// The engine looks for these WADs in the current directory, so they are
+/// written to the project root (where `cargo run` starts) and not to OUT_DIR.
+fn build_wads() {
     println!("cargo:rerun-if-changed=data/doom");
     println!("cargo:rerun-if-changed=data/mkewad.py");
     println!("cargo:rerun-if-changed=data/edge.wad");
@@ -128,7 +128,8 @@ fn build_edge_wad() {
         return;
     }
     let status = Command::new("python3")
-        .args(["data/mkewad.py", "data/edge.wad", "data/doom", "edge.wad"])
+        .args(["data/mkewad.py", "data/edge.wad", "data/doom"])
+        .args(["edge.wad", "edgeds.wad"])
         .status()
         .expect("cannot run python3");
     assert!(status.success(), "data/mkewad.py failed");

@@ -36,6 +36,7 @@ typedef enum
 	FLKIND_IWad = 0,  // iwad file
 	FLKIND_PWad,      // normal .wad file
 	FLKIND_EWad,      // EDGE.wad
+	FLKIND_DWad,      // EDGEDS.wad (standard DDF, RTS and status bar)
 	FLKIND_GWad,      // glbsp node wad
 	FLKIND_HWad,      // deHacked wad
 

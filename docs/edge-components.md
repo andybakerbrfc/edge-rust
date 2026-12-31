@@ -10,22 +10,22 @@ For the plan to move them to Rust, see [rust-migration.md](rust-migration.md).
 
 ## Overview
 
-The C++ part has 418 source files, 172,886 lines and 586 named types. *Globals* counts the static objects in data that is writable or needs relocation. *Interface* counts the functions and variables which other components use.
+The C++ part has 418 source files, 172,903 lines and 586 named types. *Globals* counts the static objects in data that is writable or needs relocation. *Interface* counts the functions and variables which other components use.
 
 | | Component | Files | Lines | Globals | Interface |
 |---:|---|---:|---:|---:|---:|
-| 1 | [Rust host](#1-rust-host) | 11 | 2,019 | | |
+| 1 | [Rust host](#1-rust-host) | 11 | 1,499 | | |
 | 2 | [Engine core](#2-engine-core) | 21 | 4,018 | 40 | 43 |
 | 3 | [Platform layer](#3-platform-layer) | 11 | 2,398 | 23 | 25 |
 | 4 | [Console](#4-console) | 7 | 2,702 | 31 | 23 |
 | 5 | [Menus and settings](#5-menus-and-settings) | 11 | 6,595 | 178 | 38 |
 | 6 | [EPI library](#6-epi-library) | 84 | 17,209 | 14 | 83 |
-| 7 | [WAD and resources](#7-wad-and-resources) | 17 | 6,268 | 36 | 35 |
+| 7 | [WAD and resources](#7-wad-and-resources) | 17 | 6,277 | 36 | 35 |
 | 8 | [DDF definitions](#8-ddf-definitions) | 38 | 19,616 | 159 | 83 |
 | 9 | [DEH_EDGE](#9-deh_edge) | 40 | 16,859 | 102 | 7 |
 | 10 | [glBSP](#10-glbsp) | 24 | 11,532 | 53 | 5 |
 | 11 | [COAL virtual machine](#11-coal-virtual-machine) | 9 | 4,068 | 12 | 1 |
-| 12 | [COAL bindings](#12-coal-bindings) | 4 | 1,807 | 6 | 5 |
+| 12 | [COAL bindings](#12-coal-bindings) | 4 | 1,815 | 6 | 5 |
 | 13 | [World and play simulation](#13-world-and-play-simulation) | 30 | 25,682 | 115 | 206 |
 | 14 | [RTS scripts](#14-rts-scripts) | 6 | 5,280 | 24 | 19 |
 | 15 | [Savegames](#15-savegames) | 12 | 7,542 | 86 | 25 |
@@ -310,15 +310,17 @@ Startup, command line, main loop and random numbers. Everything here is already 
 |---|---:|---|
 | `src/main.rs` | 5 | Program entry |
 | `src/lib.rs` | 15 | Module list |
-| `src/engine.rs` | 265 | Startup sequence, main loop, state recorder. Exports `E_EngineShutdown`, `I_PureRandom` |
+| `src/engine.rs` | 269 | Startup sequence, main loop, state recorder. Exports `E_EngineShutdown`, `I_PureRandom` |
 | `src/bridge.rs` | 182 | Declares and wraps the C++ functions of `cpp/src/e_bridge.cc` |
-| `src/args.rs` | 367 | Command line and response files. Exports `M_CheckParm`, `M_GetParm`, `M_CheckBooleanParm`, `M_GetArgument`, `M_GetArgCount` |
-| `src/settings.rs` | 355 | Applies options to the settings, decides what to start |
-| `src/directories.rs` | 149 | Finds the home, game, cache and save directories |
-| `src/game_files.rs` | 293 | Finds the IWAD and `edge.wad`, lists the files to load |
-| `src/path.rs` | 98 | Path functions on bytes |
-| `src/c_text.rs` | 77 | `atoi` and C strings |
-| `src/random.rs` | 213 | Random numbers. Exports `M_Random`, `P_Random` and related functions |
+| `src/args.rs` | 250 | Command line and response files. Exports `M_CheckParm`, `M_GetParm`, `M_CheckBooleanParm`, `M_GetArgument`, `M_GetArgCount` |
+| `src/settings.rs` | 230 | Applies options to the settings, decides what to start |
+| `src/directories.rs` | 92 | Finds the home, game, cache and save directories |
+| `src/game_files.rs` | 192 | Finds the IWAD, `edge.wad` and `edgeds.wad`, lists the files to load |
+| `src/path.rs` | 60 | Path functions on bytes |
+| `src/c_text.rs` | 48 | `atoi` and C strings |
+| `src/random.rs` | 156 | Random numbers. Exports `M_Random`, `P_Random` and related functions |
+| `tests/args.rs`, `c_text.rs`, `directories.rs`, `game_files.rs`, `path.rs`, `random.rs`, `settings.rs` | | Unit tests for the files of the same name in `src/` |
+| `tests/common/mod.rs` | | Helpers for the unit tests |
 | `tests/gameplay.rs`, `tests/gameplay/*.txt` | | Compares 2,100 tics on each of four maps with recorded checksums |
 | `tests/random_matches_cpp.rs` | | Compares the random numbers with recorded C++ output |
 
@@ -331,11 +333,11 @@ Startup, command line, main loop and random numbers. Everything here is already 
 | `GameFlags` | `src/settings.rs:11` | Gameplay options; same layout as `gameflags_t` | `nomonsters`, `fastparm`, `respawn`, `res_respawn`, `itemrespawn`, `true3dgameplay`, `menu_grav`, `more_blood`, ... (22 in all) |
 | `FirstAction` | `src/settings.rs:180` | What to do after startup (enum) | `ShowTitle`, `LoadGame`, `NewGame` |
 | `Directories` | `src/directories.rs:11` | Directories in use | `home`, `game`, `ddf`, `cache`, `save`, `screenshot`, `config` |
-| `FileKind` | `src/game_files.rs:11` | Kind of data file (enum); same values as `filekind_e` | `IWad`, `PWad`, `EWad`, `HWad`, `Lump`, `Ddf`, `Rts`, `DeHackEd` |
-| `GameFile` | `src/game_files.rs:26` | File to load | `name`, `kind` |
-| `MainWads` | `src/game_files.rs:39` | IWAD and `edge.wad` | `iwad`, `edge_wad` |
+| `FileKind` | `src/game_files.rs:11` | Kind of data file (enum); same values as `filekind_e` | `IWad`, `PWad`, `EWad`, `DWad`, `HWad`, `Lump`, `Ddf`, `Rts`, `DeHackEd` |
+| `GameFile` | `src/game_files.rs:28` | File to load | `name`, `kind` |
+| `MainWads` | `src/game_files.rs:44` | The WADs loaded first | `iwad`, `edge_wad`, `definitions_wad` |
 | `Random` | `src/random.rs:35` | Two independent random sequences | `misc_index`, `play_index`, `play_step` |
-| `StateRecorder` | `src/engine.rs:204` | Writes the checksum of each tic | `file`, `remaining` |
+| `StateRecorder` | `src/engine.rs:208` | Writes the checksum of each tic | `file`, `remaining` |
 
 ## 2. Engine core
 
@@ -661,7 +663,7 @@ Many classes are inline in the headers, and other components derive from them (`
 
 Finds, caches and interprets the contents of WAD files, and calls the DEH and node converters, whose results are kept in the cache directory as `.hwa` and `.gwa` files.
 
-17 files, 6,268 lines.
+17 files, 6,277 lines.
 
 - **Uses:** DDF definitions (26), EPI library (16), Renderer (14), Engine core (8), DEH_EDGE (7), World and play simulation (5), glBSP (5), Platform layer (3), Menus and settings (3), RTS scripts (2), COAL bindings (1), Console (1)
 - **Used by:** Renderer (14), Engine core (12), World and play simulation (9), Console (8), COAL bindings (3), Game flow and input (2), Sound and music (2), Menus and settings (1)
@@ -679,7 +681,7 @@ Finds, caches and interprets the contents of WAD files, and calls the DEH and no
 | `cpp/src/w_model.cc`, `.h` | 279 | MD2 models and skins |
 | `cpp/src/w_sprite.cc`, `.h` | 762 | Sprite frames and rotations |
 | `cpp/src/w_texture.cc`, `.h` | 511 | TEXTURE1/2 and PNAMES |
-| `cpp/src/w_wad.cc`, `.h` | 2,285 | WAD directory, lump cache, DDF/RTS loading order, HWA/GWA creation |
+| `cpp/src/w_wad.cc`, `.h` | 2,294 | WAD directory, lump cache, DDF/RTS loading order, HWA/GWA creation |
 
 ### Main data
 
@@ -696,7 +698,7 @@ Finds, caches and interprets the contents of WAD files, and calls the DEH and no
 | `raw_filename_c` | `cpp/src/w_wad.cc:188` | File waiting to be loaded | `filename`, `kind` |
 | `lumpinfo_t` | `cpp/src/w_wad.cc:221` | Lump: position, size, file, kind | `name[]`, `position`, `size`, `file`, `sort_index`, `kind` |
 | `lumpheader_t` | `cpp/src/w_wad.cc:256` | Cached lump with user count (LRU list) | `id`, `users`, `lumpindex`, `next`, `prev` |
-| `wadtex_resource_c` | `cpp/src/w_wad.h:51` | Texture lumps of one WAD | `palette`, `pnames`, `texture1`, `texture2` |
+| `wadtex_resource_c` | `cpp/src/w_wad.h:52` | Texture lumps of one WAD | `palette`, `pnames`, `texture1`, `texture2` |
 | `texture_set_c` | `cpp/src/w_texture.cc:39` | Textures of one WAD | `textures`, `num_tex` |
 | `texset_array_c` : `epi::array_c` | `cpp/src/w_texture.cc:53` | Textures of one WAD | - |
 | `texpatch_t` | `cpp/src/w_texture.h:80` | Patch inside a texture | `originx`, `originy`, `patch` |
@@ -734,8 +736,8 @@ Finds, caches and interprets the contents of WAD files, and calls the DEH and no
 | Type | Declared at | Values |
 |---|---|---|
 | `lump_kind_e` | `cpp/src/w_wad.cc:206` | `LMKIND_Normal`, `LMKIND_Marker`, `LMKIND_WadTex`, `LMKIND_DDFRTS`, `LMKIND_TX`, `LMKIND_Colmap`, `LMKIND_Flat`, `LMKIND_Sprite`, `LMKIND_Patch`, `LMKIND_HiRes` |
-| `filekind_e` | `cpp/src/w_wad.h:34` | `FLKIND_IWad`, `FLKIND_PWad`, `FLKIND_EWad`, `FLKIND_GWad`, `FLKIND_HWad`, `FLKIND_Lump`, `FLKIND_DDF`, `FLKIND_Demo`, `FLKIND_RTS`, `FLKIND_Deh` |
-| `lumplist_e` | `cpp/src/w_wad.h:64` | `LMPLST_Sprites`, `LMPLST_Flats`, `LMPLST_Patches` |
+| `filekind_e` | `cpp/src/w_wad.h:34` | `FLKIND_IWad`, `FLKIND_PWad`, `FLKIND_EWad`, `FLKIND_DWad`, `FLKIND_GWad`, `FLKIND_HWad`, `FLKIND_Lump`, `FLKIND_DDF`, `FLKIND_Demo`, `FLKIND_RTS`, `FLKIND_Deh` |
+| `lumplist_e` | `cpp/src/w_wad.h:65` | `LMPLST_Sprites`, `LMPLST_Flats`, `LMPLST_Patches` |
 | *(unnamed)* | `cpp/src/dm_data.h:47` | `ML_LABEL`, `ML_THINGS`, `ML_LINEDEFS`, `ML_SIDEDEFS`, `ML_VERTEXES`, `ML_SEGS`, `ML_SSECTORS`, `ML_NODES`, `ML_SECTORS`, `ML_REJECT`, `ML_BLOCKMAP`, `ML_BEHAVIOR` |
 | *(unnamed)* | `cpp/src/dm_data.h:64` | `ML_GL_LABEL`, `ML_GL_VERT`, `ML_GL_SEGS`, `ML_GL_SSECT`, `ML_GL_NODES` |
 | `lineflag_e` | `cpp/src/dm_data.h:77` | `MLF_Blocking`, `MLF_BlockMonsters`, `MLF_TwoSided`, `MLF_UpperUnpegged`, `MLF_LowerUnpegged`, `MLF_Secret`, `MLF_SoundBlock`, `MLF_DontDraw`, `MLF_Mapped`, `MLF_PassThru`, `MLF_ShootBlock`, `MLF_SightBlock`, ... (13 in all) |
@@ -1156,7 +1158,7 @@ Script values are `double`. Strings are offsets into string memory. Global, stri
 
 Functions that COAL scripts can call. The HUD itself is a script: `coal_api.ec` and `coal_hud.ec` in `data/doom/`.
 
-4 files, 1,807 lines.
+4 files, 1,815 lines.
 
 - **Uses:** HUD and automap (24), Game flow and input (6), DDF definitions (5), Platform layer (4), WAD and resources (3), EPI library (3), Renderer (2), Menus and settings (2), Engine core (1), COAL virtual machine (1), Sound and music (1)
 - **Used by:** Engine core (3), WAD and resources (1), Game flow and input (1)
@@ -1165,7 +1167,7 @@ Functions that COAL scripts can call. The HUD itself is a script: `coal_api.ec` 
 
 | File | Lines | Contents |
 |---|---:|---|
-| `cpp/src/vm_coal.cc`, `.h` | 436 | Creates the VM, maths and utility functions, loads scripts |
+| `cpp/src/vm_coal.cc`, `.h` | 444 | Creates the VM, maths and utility functions, loads scripts |
 | `cpp/src/vm_hud.cc` | 603 | HUD functions for scripts, draws the HUD |
 | `cpp/src/vm_player.cc` | 768 | Player query functions for scripts |
 
@@ -1709,7 +1711,7 @@ Sound effects with a software mixer, music players and the SDL audio device.
 
 ## 21. Timidity
 
-MIDI synthesiser using GUS patches, found through `timidity.cfg`. An old version of TiMidity, adapted for EDGE.
+MIDI synthesiser using GUS patches, found through `timidity.cfg`. An old version of TiMidity, adapted for EDGE. It is to be replaced by the Rust crate `rustysynth` (see [step 8](rust-migration.md#step-8-sound-and-music-replacing-timidity)).
 
 18 files, 8,385 lines.
 
@@ -1758,8 +1760,8 @@ The current song, `voice[]`, `channel[]` and the tone banks are global.
 | `cpp/lib_macosx/` | SDL startup code for macOS. Not used |
 | `cpp/contrib/c_consol.c` | Old contributed console code. Not compiled |
 | `cpp/Makefile.*`, `cpp/build/` | Old makefiles for other platforms, kept for their compiler settings |
-| `build.rs`, `Cargo.toml` | Build C++ and Rust, create `edge.wad` |
-| `data/mkewad.py` | Packs the definitions into `edge.wad` |
+| `build.rs`, `Cargo.toml` | Build C++ and Rust, create `edge.wad` and `edgeds.wad` |
+| `data/mkewad.py` | Packs the DDF and RTS files and `coal_hud.ec` into `edgeds.wad`, and `coal_api.ec` into `edge.wad` |
 | `data/doom/` | Standard DDF, RTS and COAL files |
 | `docs/tech/` | Older design notes: savegames, demos, networking, coding style |
 

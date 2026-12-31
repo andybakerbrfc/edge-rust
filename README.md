@@ -7,11 +7,13 @@ one module at a time, without changing the gameplay.
 
 | Path | Contents |
 |---|---|
-| `src/` | Rust code, with unit tests inside each module |
-| `tests/` | Integration tests, including comparisons with the original C++ |
+| `src/` | Rust code |
+| `tests/` | Unit tests, named after the file in `src/` they test, and comparisons with the original C++ |
 | `cpp/` | The remaining C++ code |
-| `build.rs` | Compiles `cpp/` and creates `edge.wad` |
-| `data/doom/` | The standard DDF, RTS and COAL files, packed into `edge.wad` |
+| `build.rs` | Compiles `cpp/` and creates `edge.wad` and `edgeds.wad` |
+| `data/doom/` | The standard DDF and RTS files and the status bar script (`coal_hud.ec`), packed into `edgeds.wad`, and `coal_api.ec`, packed into `edge.wad` |
+
+The rules for new code are in [docs/coding-standards.md](docs/coding-standards.md).
 
 ## Building (Fedora)
 
@@ -25,7 +27,10 @@ It is not in the repository. Then:
     cargo test
     cargo run --release -- -iwad /path/to/DOOM.WAD
 
-Run the game from the project root, where the build puts the final `edge.wad`.
+Run the game from the project root, where the build puts the final `edge.wad`
+and `edgeds.wad`. The game loads `edgeds.wad` right after `edge.wad` if it
+exists. Without it, the definitions and the status bar script must come from
+the `-ddf` option or from other WADs.
 
 ## Checking that gameplay has not changed
 

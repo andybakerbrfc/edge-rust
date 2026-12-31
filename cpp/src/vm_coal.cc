@@ -377,7 +377,8 @@ void VM_LoadLumpOfCoal(int lump)
 
 void VM_LoadScripts()
 {
-	// the standard scripts are in EDGE.WAD, unless -ddf is used
+	// the standard scripts are in EDGE.WAD (the API) and EDGEDS.WAD (the
+	// status bar), unless -ddf is used
 	if (M_GetParm("-ddf"))
 	{
 		std::string fn;
@@ -390,6 +391,13 @@ void VM_LoadScripts()
 	}
 
 	W_ReadCoalLumps();
+
+	// better to stop now than when the first level starts
+	if (ui_vm->FindFunction("begin_level") == coal::vm_c::NOT_FOUND ||
+	    ui_vm->FindFunction("draw_all") == coal::vm_c::NOT_FOUND)
+	{
+		I_Error("No status bar script (COALHUDS) found.  It is normally in EDGEDS.WAD.\n");
+	}
 }
 
 

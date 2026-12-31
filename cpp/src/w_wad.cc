@@ -1116,7 +1116,7 @@ static void AddFile(const char *filename, int kind, int dyn_index)
                     (dyn_index >= 0) ? dyn_index : datafile, 
 					curinfo->name,
 					(kind == FLKIND_PWad) || (kind == FLKIND_EWad) ||
-					(kind == FLKIND_HWad) );
+					(kind == FLKIND_DWad) || (kind == FLKIND_HWad) );
 
 			if (kind != FLKIND_HWad)
 				CheckForLevel(df, j, lumpinfo[j].name, curinfo, numlumps-1 - j);
@@ -1340,6 +1340,17 @@ static void LoadTntPlutStrings(void)
 }
 
 
+static bool HaveDefinitions(void)
+{
+	for (int f = 0; f < (int)data_files.size(); f++)
+		for (int d = 0; d < NUM_DDF_READERS; d++)
+			if (data_files[f]->ddf_lumps[d] >= 0)
+				return true;
+
+	return false;
+}
+
+
 void W_ReadDDF(void)
 {
 	// -AJA- the order here may look strange.  Since DDF files
@@ -1347,9 +1358,13 @@ void W_ReadDDF(void)
 	// load all lumps of a certain type together (e.g. all
 	// DDFSFX lumps before all the DDFTHING lumps).
 
-	// The standard definitions live in EDGE.WAD.  The -ddf option
+	// The standard definitions live in EDGEDS.WAD.  The -ddf option
 	// replaces them with external files from the given directory.
 	bool external_ddf = (M_GetParm("-ddf") != NULL);
+
+	if (! external_ddf && ! HaveDefinitions())
+		I_Error("No DDF files found.  EDGEDS.WAD must be in the same "
+				"directory as EDGE.WAD, unless -ddf is used.\n");
 
 	for (int d = 0; d < NUM_DDF_READERS; d++)
 	{
@@ -1379,15 +1394,11 @@ void W_ReadDDF(void)
 
 			int lump = df->ddf_lumps[d];
 
-			if (df->kind == FLKIND_EWad)
-			{
-				if (external_ddf)
-					lump = -1;
-				else if (lump < 0)
-					I_Error("%s lump not found in %s\n"
-							"(this EDGE.WAD does not contain the standard DDF)\n",
-							DDF_Readers[d].name, df->file_name);
-			}
+			// EDGE.WAD had the definitions before EDGEDS.WAD existed
+			bool standard = (df->kind == FLKIND_EWad || df->kind == FLKIND_DWad);
+
+			if (standard && external_ddf)
+				lump = -1;
 
 			if (lump >= 0)
 			{
@@ -1402,7 +1413,7 @@ void W_ReadDDF(void)
 			}
 
 			// special handling for TNT and Plutonia
-			if (df->kind == FLKIND_EWad && d == LANG_READER)
+			if (standard && d == LANG_READER && df->ddf_lumps[d] >= 0)
 				LoadTntPlutStrings();
 
 			// handle Boom's ANIMATED and SWITCHES lumps
@@ -1460,15 +1471,12 @@ void W_ReadCoalLumps(void)
 		if (df->kind > FLKIND_Lump)
 			continue;
 
-		if (df->kind == FLKIND_EWad)
-		{
-			// -ddf : the external scripts have been loaded instead
-			if (external_ddf)
-				continue;
+		// -ddf : the external scripts have been loaded instead
+		if (external_ddf && (df->kind == FLKIND_EWad || df->kind == FLKIND_DWad))
+			continue;
 
-			if (df->coal_api < 0 || df->coal_huds < 0)
-				I_Error("COALAPI or COALHUDS lump not found in %s\n", df->file_name);
-		}
+		if (df->kind == FLKIND_EWad && df->coal_api < 0)
+			I_Error("COALAPI lump not found in %s\n", df->file_name);
 
 		if (df->coal_api >= 0)
 			VM_LoadLumpOfCoal(df->coal_api);
