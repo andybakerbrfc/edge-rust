@@ -77,7 +77,6 @@ halfclean:
 makedirs:
 	mkdir -p $(OBJDIR)/coal
 	mkdir -p $(OBJDIR)/ddf
-	mkdir -p $(OBJDIR)/deh_edge
 	mkdir -p $(OBJDIR)/edge
 	mkdir -p $(OBJDIR)/epi
 	mkdir -p $(OBJDIR)/glbsp
@@ -125,33 +124,6 @@ $(OBJDIR)/ddf/%.o: ddf/%.cc
 	$(CXX) $(CFLAGS) -o $@ -c $< 
 
 
-# ---------- Deh_EDGE ---------------
-
-DEHEDGE_OBJS= \
-	$(OBJDIR)/deh_edge/ammo.o     \
-	$(OBJDIR)/deh_edge/attacks.o  \
-	$(OBJDIR)/deh_edge/buffer.o   \
-	$(OBJDIR)/deh_edge/convert.o  \
-	$(OBJDIR)/deh_edge/frames.o   \
-	$(OBJDIR)/deh_edge/info.o     \
-	$(OBJDIR)/deh_edge/main.o     \
-	$(OBJDIR)/deh_edge/system.o   \
-	$(OBJDIR)/deh_edge/util.o     \
-	$(OBJDIR)/deh_edge/wad.o      \
-	$(OBJDIR)/deh_edge/mobj.o     \
-	$(OBJDIR)/deh_edge/sounds.o   \
-	$(OBJDIR)/deh_edge/things.o   \
-	$(OBJDIR)/deh_edge/weapons.o  \
-	$(OBJDIR)/deh_edge/misc.o     \
-	$(OBJDIR)/deh_edge/text.o     \
-	$(OBJDIR)/deh_edge/storage.o  \
-	$(OBJDIR)/deh_edge/patch.o    \
-	$(OBJDIR)/deh_edge/rscript.o
-
-$(OBJDIR)/deh_edge/%.o: deh_edge/%.cc
-	$(CXX) $(CFLAGS) -DDEH_EDGE_PLUGIN -o $@ -c $< 
-
-
 # ---------- EDGE ---------------
 
 EDGE_OBJS= \
@@ -176,7 +148,6 @@ EDGE_OBJS= \
 	$(OBJDIR)/edge/hu_stuff.o   \
 	$(OBJDIR)/edge/hu_style.o   \
 	$(OBJDIR)/edge/l_glbsp.o    \
-	$(OBJDIR)/edge/l_deh.o      \
 	$(OBJDIR)/edge/m_argv.o     \
 	$(OBJDIR)/edge/m_bbox.o     \
 	$(OBJDIR)/edge/m_cheat.o    \
@@ -351,7 +322,6 @@ $(OBJDIR)/macosx/%.o: $(LIBDIR)/SDL/%.m
   
 $(PROGRAM) : $(COAL_OBJS) \
              $(DDF_OBJS)  \
-	     $(DEHEDGE_OBJS) \
 	     $(EDGE_OBJS) \
 	     $(EPI_OBJS) \
 	     $(GLBSP_OBJS) \

@@ -63,7 +63,6 @@
 #include "dstrings.h"
 #include "e_main.h"
 #include "e_search.h"
-#include "l_deh.h"
 #include "l_glbsp.h"
 #include "m_argv.h"
 #include "m_misc.h"
@@ -140,9 +139,6 @@ public:
 	// texture information
 	wadtex_resource_c wadtex;
 
-	// DeHackEd support
-	int deh_lump;
-
 	// COAL scripts
 	int coal_api;
 	int coal_huds;
@@ -156,7 +152,7 @@ public:
 	int companion_gwa;
 
 	// MD5 hash of the contents of the WAD directory.
-	// This is used to disambiguate cached GWA/HWA filenames.
+	// This is used to disambiguate cached GWA filenames.
 	epi::md5hash_c dir_hash;
 
 public:
@@ -165,7 +161,7 @@ public:
 		sprite_lumps(), flat_lumps(), patch_lumps(),
 		colmap_lumps(), tx_lumps(), hires_lumps(),
 		level_markers(), skin_markers(),
-		wadtex(), deh_lump(-1), coal_api(-1), coal_huds(-1),
+		wadtex(), coal_api(-1), coal_huds(-1),
 		animated(-1), switches(-1),
 		companion_gwa(-1), dir_hash()
 	{
@@ -208,7 +204,7 @@ typedef enum
 	LMKIND_Normal = 0,  // fallback value
 	LMKIND_Marker = 3,  // X_START, X_END, S_SKIN, level name
 	LMKIND_WadTex = 6,  // palette, pnames, texture1/2
-	LMKIND_DDFRTS = 10, // DDF, RTS, DEHACKED lump
+	LMKIND_DDFRTS = 10, // DDF, RTS lump
 	LMKIND_TX     = 14,
 	LMKIND_Colmap = 15,
 	LMKIND_Flat   = 16,
@@ -663,12 +659,6 @@ static void AddLump(data_file_c *df, int lump, int pos, int size, int file,
 		df->wadtex.texture2 = lump;
 		return;
 	}
-	else if (strncmp(name, "DEHACKED", 8) == 0)
-	{
-		lump_p->kind = LMKIND_DDFRTS;
-		df->deh_lump = lump;
-		return;
-	}
 	else if (strncmp(name, "COALAPI", 8) == 0)
 	{
 		lump_p->kind = LMKIND_DDFRTS;
@@ -1076,7 +1066,7 @@ static void AddFile(const char *filename, int kind, int dyn_index)
 	if (kind == FLKIND_RTS)
 		return;
 
-	if (kind <= FLKIND_HWad)
+	if (kind <= FLKIND_GWad)
 	{
 		// WAD file
 		// TODO: handle Read failure
@@ -1116,10 +1106,9 @@ static void AddFile(const char *filename, int kind, int dyn_index)
                     (dyn_index >= 0) ? dyn_index : datafile, 
 					curinfo->name,
 					(kind == FLKIND_PWad) || (kind == FLKIND_EWad) ||
-					(kind == FLKIND_DWad) || (kind == FLKIND_HWad) );
+					(kind == FLKIND_DWad) );
 
-			if (kind != FLKIND_HWad)
-				CheckForLevel(df, j, lumpinfo[j].name, curinfo, numlumps-1 - j);
+			CheckForLevel(df, j, lumpinfo[j].name, curinfo, numlumps-1 - j);
 		}
 
 		delete[] fileinfo;
@@ -1223,44 +1212,6 @@ static void AddFile(const char *filename, int kind, int dyn_index)
 
 			df->companion_gwa = datafile + 1;
 		}
-	}
-
-	// handle DeHackEd patch files
-	if (kind == FLKIND_Deh || df->deh_lump >= 0)
-	{
-		std::string hwa_filename;
-
-		char base_name[64];
-		sprintf(base_name, "DEH_%04d.%s", datafile, EDGEHWAEXT);
- 
-		hwa_filename = epi::PATH_Join(cache_dir.c_str(), base_name);
-
-		I_Debugf("Actual_HWA_filename: %s\n", hwa_filename.c_str());
-
-			if (kind == FLKIND_Deh)
-			{
-                I_Printf("Converting DEH file: %s\n", filename);
-
-				if (! DH_ConvertFile(filename, hwa_filename.c_str()))
-					I_Error("Failed to convert DeHackEd patch: %s\n", filename);
-			}
-			else
-			{
-				const char *lump_name = lumpinfo[df->deh_lump].name;
-
-				I_Printf("Converting [%s] lump in: %s\n", lump_name, filename);
-
-				const byte *data = (const byte *)W_CacheLumpNum(df->deh_lump);
-				int length = W_LumpLength(df->deh_lump);
-
-				if (! DH_ConvertLump(data, length, lump_name, hwa_filename.c_str()))
-					I_Error("Failed to convert DeHackEd LUMP in: %s\n", filename);
-
-				W_DoneWithLump(data);
-			}
-
-		// Load it (using good ol' recursion again).
-		AddFile(hwa_filename.c_str(), FLKIND_HWad, -1);
 	}
 }
 
@@ -2075,8 +2026,8 @@ void W_ProcessTX_HI(void)
 
 static const char *FileKind_Strings[] =
 {
-	"iwad", "pwad", "edge", "gwa", "hwa",
-	"lump", "ddf",  "demo", "rts", "deh",
+	"iwad", "pwad", "edge", "defs", "gwa",
+	"lump", "ddf",  "demo", "rts",  "???",
 	"???",  "???",  "???",  "???"
 };
 

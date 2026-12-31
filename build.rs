@@ -101,13 +101,12 @@ fn build_cpp() {
         .flag("-fno-strict-aliasing")
         .define("LINUX", None)
         .define("USE_OGG", None)
-        .define("DEH_EDGE_PLUGIN", None)
         .cargo_warnings(false);
 
     for flag in sdl_config("--cflags") {
         build.flag(&flag);
     }
-    for dir in ["coal", "ddf", "deh_edge", "epi", "src", "timidity"] {
+    for dir in ["coal", "ddf", "epi", "src", "timidity"] {
         build.files(sources(&format!("cpp/{dir}"), "cc"));
     }
     build.compile("edge_cpp");

@@ -6,15 +6,16 @@ A proposed architecture for the Rust code, not yet adopted, is described in [arc
 
 ## Summary
 
-- **Starting point.** Startup, command line, main loop and random numbers are in Rust (2,019 lines). About 173,000 lines of C and C++ remain, some of which is unused and need not be ported (step 0).
+- **Starting point.** Startup, command line, main loop and random numbers are in Rust (2,019 lines). About 156,000 lines of C and C++ remain, some of which is unused and need not be ported (step 0).
 - **One problem comes first.** The gameplay tests depend on GCC's `-ffast-math`, which Rust does not have. Even a perfect port of the simulation would fail them. The C++ simulation has to be switched to standard floating point, and the reference recordings renewed, before it is ported (step 0).
-- **Order.** Self-contained converters first, then WAD and DDF loading, then the simulation, then everything around it, and SDL and OpenGL last.
+- **Order.** Self-contained parts first, then WAD and DDF loading, then the simulation, then everything around it, and SDL and OpenGL last.
 - **Method.** Port one file at a time behind the existing function names. Keep the data layout shared with C++ until the last C++ user of a structure is gone. Only then replace pointers with safe Rust types.
 
 ## Decisions
 
 Settled:
 
+- **DeHackEd support has been removed** to simplify the conversion. Patches (`.deh`, `.bex` and `DEHACKED` lumps) are ignored.
 - **Windows and macOS** will be supported again. Their files stay until each has a working Rust replacement, see [Windows and macOS](#windows-and-macos).
 - **MUS and MIDI music** must keep working. **`rustysynth` is the preferred replacement for Timidity**, so `cpp/timidity/` is not ported. It plays SoundFont files (`.sf2`) instead of GUS patches, so existing `timidity.cfg` setups will stop working. The native Windows player is kept for the Windows version.
 - **Old savegames** need not load. The Rust version may use a new file format.
@@ -149,7 +150,7 @@ The four gameplay tests are the main protection, but each plays only one minute 
 | Menus and settings | 10% | | `p_maputl.cc` | 40% |
 | Savegames | 3% | | `p_plane.cc` | 37% |
 | Sound and music | 2% | | `p_action.cc`, `p_spec.cc` | 32% |
-| DEH_EDGE, Timidity | 0% | | `p_forces.cc` | 5% |
+| Timidity | 0% | | `p_forces.cc` | 5% |
 | glBSP | not measured | | `p_telept.cc` | 0% |
 
 Of the 105 functions in `p_action.cc`, 65 never run. Teleporters are not tested at all. Code that runs in the renderer, menus and so on is also not *checked* by these tests, which only compare the game state.
@@ -158,7 +159,7 @@ Add the following before the step that needs them. In every case the reference i
 
 | Test | Compares | For step |
 |---|---|---|
-| Converters | Output files byte by byte: HWA for a set of DEH and BEX patches, GWA for a set of WADs | 1 |
+| Node builder | Output files byte by byte: GWA for a set of WADs | 1 |
 | COAL | Bytecode listing and results of test scripts | 1 |
 | WAD directory | Name, size, kind, order and checksum of every lump | 2 |
 | Definitions | Text dump of all DDF lists and states, for `edgeds.wad` alone and with modified DDF, TNT and Plutonia | 3 |
@@ -177,8 +178,8 @@ Game data with a restrictive licence cannot be stored in the repository. Use the
 | Step | Contents | Lines | Can change gameplay |
 |---:|---|---:|---|
 | 0 | Preparation | | Yes, once and on purpose |
-| 1 | DEH_EDGE, glBSP, COAL | 32,459 | glBSP |
-| 2 | WAD and resources | 6,277 | Yes |
+| 1 | glBSP, COAL | 15,600 | glBSP |
+| 2 | WAD and resources | 6,029 | Yes |
 | 3 | DDF definitions | 19,616 | Yes |
 | 4 | World and play simulation | 25,682 | **Yes, the most** |
 | 5 | RTS scripts | 5,280 | Yes |
@@ -188,7 +189,7 @@ Game data with a restrictive licence cannot be stored in the repository. Use the
 | 9 | Renderer | 16,454 | Hardly, see step 9 |
 | 10 | HUD, automap, COAL bindings, console, menus | 14,168 | No |
 | 11 | Platform layer | 2,398 | Input only |
-| 12 | Remove C++, EPI and the engine core | 21,227 | No |
+| 12 | Remove C++, EPI and the engine core | 21,226 | No |
 
 ### Step 0: Preparation
 
@@ -201,13 +202,9 @@ Game data with a restrictive licence cannot be stored in the repository. Use the
 
 **Done when** the tests pass with the new recordings at every optimisation level.
 
-### Step 1: DEH_EDGE, glBSP and COAL
+### Step 1: glBSP and COAL
 
-These use nothing from the engine and have small interfaces (7, 5 and 1 functions), so they are the best place to settle the working method. Port them in this order.
-
-**DEH_EDGE** (`src/deh/`, 16,859 lines). Almost half is tables, which can be converted by script.
-- Rust version: `fn convert(patch: &[u8], name: &str) -> Result<Vec<u8>, Error>`, which returns the HWA file. `DH_ConvertFile` and `DH_ConvertLump` in `l_deh.cc` are the interface to replace.
-- The C++ code changes global tables in place and restores them through `storage.cc`. In Rust, clone the tables for each run and drop `storage.cc`.
+These use nothing from the engine and have small interfaces (5 functions and 1), so they are the best place to settle the working method. Port them in this order.
 
 **glBSP** (`src/nodes/`, 11,532 lines). `GB_BuildNodes` in `l_glbsp.cc` is the interface to replace.
 - The result affects the simulation, because it decides subsectors and the order of segs. The GWA files must be identical byte for byte.
@@ -219,7 +216,7 @@ These use nothing from the engine and have small interfaces (7, 5 and 1 function
 - Replace the block allocator by vectors, and the two exceptions by `Result`.
 - `powf` is used for the `^` operator. Keep calculating it in `float`.
 
-**Done when** all output files and script results match, and the three C++ folders are deleted.
+**Done when** all output files and script results match, and the two C++ folders are deleted.
 
 ### Step 2: WAD and resources
 
@@ -231,7 +228,7 @@ These use nothing from the engine and have small interfaces (7, 5 and 1 function
 - `W_OpenLump` returns an `epi::file_c *`. Keep a C++ class derived from it until its last user is ported.
 - WAD files are untrusted input. Check every offset and count, which the C++ code does not always do.
 
-**Done when** the directory dump is the same for all test WADs, including those with DEH lumps and TX markers.
+**Done when** the directory dump is the same for all test WADs, including those with TX markers.
 
 ### Step 3: DDF definitions
 

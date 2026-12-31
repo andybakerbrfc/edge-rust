@@ -243,7 +243,6 @@ Command line options:
   -game  <dir>         Game dir, for PARMS, DDF, RTS, WADs, etc.
   -ddf   <dir>         Load external DDF files from the directory.
   -script  <file>      Load external RTS script from the file.
-  -deh     <file> ...  Load external DeHackEd/BEX patch file(s).
   -config  <file>      Config file (normally EDGE.CFG).
   -debug               Enable debug output to file (DEBUG.TXT).
   -nolog               Disable creating the log file (EDGE.LOG).

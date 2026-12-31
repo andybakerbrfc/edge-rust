@@ -32,7 +32,6 @@
 #define EDGELOGFILE    "edge.log"
 
 #define EDGEGWAEXT     "gwa"
-#define EDGEHWAEXT     "hwa"
 #define EDGEWADEXT     "wad"
 
 #define SAVEGAMEBASE   "save"

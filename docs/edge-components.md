@@ -10,34 +10,33 @@ For the plan to move them to Rust, see [rust-migration.md](rust-migration.md).
 
 ## Overview
 
-The C++ part has 418 source files, 172,903 lines and 586 named types. *Globals* counts the static objects in data that is writable or needs relocation. *Interface* counts the functions and variables which other components use.
+The C++ part has 376 source files, 155,795 lines and 546 named types. *Globals* counts the static objects in data that is writable or needs relocation. *Interface* counts the functions and variables which other components use.
 
 | | Component | Files | Lines | Globals | Interface |
 |---:|---|---:|---:|---:|---:|
-| 1 | [Rust host](#1-rust-host) | 11 | 1,499 | | |
-| 2 | [Engine core](#2-engine-core) | 21 | 4,018 | 40 | 43 |
+| 1 | [Rust host](#1-rust-host) | 11 | 1,496 | | |
+| 2 | [Engine core](#2-engine-core) | 21 | 4,017 | 40 | 43 |
 | 3 | [Platform layer](#3-platform-layer) | 11 | 2,398 | 23 | 25 |
 | 4 | [Console](#4-console) | 7 | 2,702 | 31 | 23 |
 | 5 | [Menus and settings](#5-menus-and-settings) | 11 | 6,595 | 178 | 38 |
 | 6 | [EPI library](#6-epi-library) | 84 | 17,209 | 14 | 83 |
-| 7 | [WAD and resources](#7-wad-and-resources) | 17 | 6,277 | 36 | 35 |
+| 7 | [WAD and resources](#7-wad-and-resources) | 15 | 6,029 | 34 | 35 |
 | 8 | [DDF definitions](#8-ddf-definitions) | 38 | 19,616 | 159 | 83 |
-| 9 | [DEH_EDGE](#9-deh_edge) | 40 | 16,859 | 102 | 7 |
-| 10 | [glBSP](#10-glbsp) | 24 | 11,532 | 53 | 5 |
-| 11 | [COAL virtual machine](#11-coal-virtual-machine) | 9 | 4,068 | 12 | 1 |
-| 12 | [COAL bindings](#12-coal-bindings) | 4 | 1,815 | 6 | 5 |
-| 13 | [World and play simulation](#13-world-and-play-simulation) | 30 | 25,682 | 115 | 206 |
-| 14 | [RTS scripts](#14-rts-scripts) | 6 | 5,280 | 24 | 19 |
-| 15 | [Savegames](#15-savegames) | 12 | 7,542 | 86 | 25 |
-| 16 | [Game flow and input](#16-game-flow-and-input) | 12 | 6,280 | 154 | 104 |
-| 17 | [Networking](#17-networking) | 10 | 1,834 | 13 | 14 |
-| 18 | [Renderer](#18-renderer) | 36 | 16,454 | 173 | 94 |
-| 19 | [HUD and automap](#19-hud-and-automap) | 10 | 3,064 | 70 | 61 |
-| 20 | [Sound and music](#20-sound-and-music) | 18 | 5,293 | 42 | 28 |
-| 21 | [Timidity](#21-timidity) | 18 | 8,385 | 74 | 7 |
-| 22 | [Third-party libraries, data and build](#22-third-party-libraries-data-and-build) | | | | |
+| 9 | [glBSP](#9-glbsp) | 24 | 11,532 | 53 | 5 |
+| 10 | [COAL virtual machine](#10-coal-virtual-machine) | 9 | 4,068 | 12 | 1 |
+| 11 | [COAL bindings](#11-coal-bindings) | 4 | 1,815 | 6 | 5 |
+| 12 | [World and play simulation](#12-world-and-play-simulation) | 30 | 25,682 | 115 | 206 |
+| 13 | [RTS scripts](#13-rts-scripts) | 6 | 5,280 | 24 | 19 |
+| 14 | [Savegames](#14-savegames) | 12 | 7,542 | 86 | 25 |
+| 15 | [Game flow and input](#15-game-flow-and-input) | 12 | 6,280 | 154 | 104 |
+| 16 | [Networking](#16-networking) | 10 | 1,834 | 13 | 14 |
+| 17 | [Renderer](#17-renderer) | 36 | 16,454 | 173 | 94 |
+| 18 | [HUD and automap](#18-hud-and-automap) | 10 | 3,064 | 70 | 61 |
+| 19 | [Sound and music](#19-sound-and-music) | 18 | 5,293 | 42 | 28 |
+| 20 | [Timidity](#20-timidity) | 18 | 8,385 | 74 | 7 |
+| 21 | [Third-party libraries, data and build](#21-third-party-libraries-data-and-build) | | | | |
 
-COAL, DEH_EDGE and glBSP use nothing from the rest. All other C++ components, including EPI, DDF and Timidity, depend on each other in a cycle, directly or indirectly. For EPI and Timidity the only cause is the printing of messages.
+COAL and glBSP use nothing from the rest. All other C++ components, including EPI, DDF and Timidity, depend on each other in a cycle, directly or indirectly. For EPI and Timidity the only cause is the printing of messages.
 
 ### Main links
 
@@ -48,36 +47,35 @@ flowchart TB
     subgraph g0["Program"]
         host["1. Rust host"]
         core["2. Engine core"]
-        game["16. Game flow and input"]
-        net["17. Networking"]
+        game["15. Game flow and input"]
+        net["16. Networking"]
     end
     subgraph g1["Interface"]
         menu["5. Menus and settings"]
         console["4. Console"]
-        hud["19. HUD and automap"]
-        vm["12. COAL bindings"]
-        coal["11. COAL VM"]
+        hud["18. HUD and automap"]
+        vm["11. COAL bindings"]
+        coal["10. COAL VM"]
     end
     subgraph g2["Gameplay"]
-        sim["13. World and simulation"]
-        rts["14. RTS scripts"]
-        save["15. Savegames"]
+        sim["12. World and simulation"]
+        rts["13. RTS scripts"]
+        save["14. Savegames"]
     end
     subgraph g3["Output"]
-        render["18. Renderer"]
-        audio["20. Sound and music"]
-        timidity["21. Timidity"]
+        render["17. Renderer"]
+        audio["19. Sound and music"]
+        timidity["20. Timidity"]
     end
     subgraph g4["Data"]
         wad["7. WAD and resources"]
         ddf["8. DDF definitions"]
-        deh["9. DEH_EDGE"]
-        glbsp["10. glBSP"]
+        glbsp["9. glBSP"]
     end
     subgraph g5["Foundation"]
         epi["6. EPI library"]
         platform["3. Platform layer"]
-        ext["22. Third-party libraries"]
+        ext["21. Third-party libraries"]
     end
 
     host --> core
@@ -117,7 +115,6 @@ flowchart TB
     audio --> epi
     timidity --> platform
     wad --> ddf
-    wad --> deh
     wad --> glbsp
     wad --> epi
     ddf --> epi
@@ -135,36 +132,35 @@ flowchart TB
     subgraph g0["Program"]
         host["1. Rust host"]
         core["2. Engine core"]
-        game["16. Game flow and input"]
-        net["17. Networking"]
+        game["15. Game flow and input"]
+        net["16. Networking"]
     end
     subgraph g1["Interface"]
         menu["5. Menus and settings"]
         console["4. Console"]
-        hud["19. HUD and automap"]
-        vm["12. COAL bindings"]
-        coal["11. COAL VM"]
+        hud["18. HUD and automap"]
+        vm["11. COAL bindings"]
+        coal["10. COAL VM"]
     end
     subgraph g2["Gameplay"]
-        sim["13. World and simulation"]
-        rts["14. RTS scripts"]
-        save["15. Savegames"]
+        sim["12. World and simulation"]
+        rts["13. RTS scripts"]
+        save["14. Savegames"]
     end
     subgraph g3["Output"]
-        render["18. Renderer"]
-        audio["20. Sound and music"]
-        timidity["21. Timidity"]
+        render["17. Renderer"]
+        audio["19. Sound and music"]
+        timidity["20. Timidity"]
     end
     subgraph g4["Data"]
         wad["7. WAD and resources"]
         ddf["8. DDF definitions"]
-        deh["9. DEH_EDGE"]
-        glbsp["10. glBSP"]
+        glbsp["9. glBSP"]
     end
     subgraph g5["Foundation"]
         epi["6. EPI library"]
         platform["3. Platform layer"]
-        ext["22. Third-party libraries"]
+        ext["21. Third-party libraries"]
     end
 
     host <--> core
@@ -287,7 +283,6 @@ flowchart TB
     wad --> host
     wad --> rts
     wad --> ddf
-    wad --> deh
     wad --> glbsp
     wad --> epi
     wad --> platform
@@ -315,7 +310,7 @@ Startup, command line, main loop and random numbers. Everything here is already 
 | `src/args.rs` | 245 | Command line and response files. Exports `M_CheckParm`, `M_GetParm`, `M_CheckBooleanParm`, `M_GetArgument`, `M_GetArgCount` |
 | `src/settings.rs` | 233 | Applies options to the settings, decides what to start |
 | `src/directories.rs` | 97 | Finds the home, game, cache and save directories |
-| `src/game_files.rs` | 198 | Finds the IWAD, `edge.wad` and `edgeds.wad`, lists the files to load |
+| `src/game_files.rs` | 178 | Finds the IWAD, `edge.wad` and `edgeds.wad`, lists the files to load |
 | `src/path.rs` | 62 | Path functions on bytes |
 | `src/c_text.rs` | 48 | `atoi` and C strings |
 | `src/random.rs` | 158 | Random numbers. Exports `M_Random`, `P_Random` and related functions |
@@ -333,9 +328,9 @@ Startup, command line, main loop and random numbers. Everything here is already 
 | `gameflags_t` | `src/settings.rs:13` | Gameplay options; same layout as in `cpp/src/dm_defs.h` | `nomonsters`, `fastparm`, `respawn`, `res_respawn`, `itemrespawn`, `true3dgameplay`, `menu_grav`, `more_blood`, ... (22 in all) |
 | `FirstAction` | `src/settings.rs:183` | What to do after startup (enum) | `ShowTitle`, `LoadGame`, `NewGame` |
 | `Directories` | `src/directories.rs:14` | Directories in use | `home_dir`, `game_dir`, `ddf_dir`, `cache_dir`, `save_dir`, `shot_dir`, `cfgfile` |
-| `filekind_e` | `src/game_files.rs:13` | Kind of data file (enum); same values as in `cpp/src/w_wad.h` | `FLKIND_IWad`, `FLKIND_PWad`, `FLKIND_EWad`, `FLKIND_DWad`, `FLKIND_HWad`, `FLKIND_Lump`, `FLKIND_DDF`, `FLKIND_RTS`, `FLKIND_Deh` |
-| `raw_filename_c` | `src/game_files.rs:30` | File to load | `filename`, `kind` |
-| `MainWads` | `src/game_files.rs:47` | The WADs loaded first | `iwad`, `edge_wad`, `definitions_wad` |
+| `filekind_e` | `src/game_files.rs:13` | Kind of data file (enum); same values as in `cpp/src/w_wad.h` | `FLKIND_IWad`, `FLKIND_PWad`, `FLKIND_EWad`, `FLKIND_DWad`, `FLKIND_Lump`, `FLKIND_DDF`, `FLKIND_RTS` |
+| `raw_filename_c` | `src/game_files.rs:27` | File to load | `filename`, `kind` |
+| `MainWads` | `src/game_files.rs:44` | The WADs loaded first | `iwad`, `edge_wad`, `definitions_wad` |
 | `Random` | `src/random.rs:37` | Two independent random sequences | `m_index`, `p_index`, `p_step` |
 | `StateRecorder` | `src/engine.rs:210` | Writes the checksum of each tic | `file`, `remaining` |
 
@@ -343,7 +338,7 @@ Startup, command line, main loop and random numbers. Everything here is already 
 
 What is left of the main program after startup and the main loop moved to Rust, plus the small helpers and global declarations which every engine file uses.
 
-21 files, 4,018 lines.
+21 files, 4,017 lines.
 
 - **Uses:** Renderer (21), Game flow and input (17), DDF definitions (13), WAD and resources (12), Platform layer (11), Menus and settings (11), Console (11), Sound and music (9), World and play simulation (8), HUD and automap (7), Networking (4), EPI library (4), COAL bindings (3), Savegames (2), RTS scripts (2)
 - **Used by:** Renderer (14), Menus and settings (11), World and play simulation (10), WAD and resources (8), Game flow and input (7), Savegames (5), RTS scripts (5), Console (5), Platform layer (3), HUD and automap (3), DDF definitions (3), Sound and music (3), COAL bindings (1), Networking (1)
@@ -354,7 +349,7 @@ What is left of the main program after startup and the main loop moved to Rust, 
 |---|---:|---|
 | `cpp/src/dm_defs.h` | 243 | Game-wide constants, game state, skill, game flags |
 | `cpp/src/dm_state.h` | 191 | Declarations of the global game state |
-| `cpp/src/dstrings.h` | 60 | Fixed strings |
+| `cpp/src/dstrings.h` | 59 | Fixed strings |
 | `cpp/src/e_bridge.cc` | 594 | C functions called by Rust, plus the globals left over from `e_main.cc` |
 | `cpp/src/e_display.cc` | 425 | Draws each frame, title screen, startup progress bar |
 | `cpp/src/e_main.h` | 67 | Application state flags and shared startup globals |
@@ -661,11 +656,11 @@ Many classes are inline in the headers, and other components derive from them (`
 
 ## 7. WAD and resources
 
-Finds, caches and interprets the contents of WAD files, and calls the DEH and node converters, whose results are kept in the cache directory as `.hwa` and `.gwa` files.
+Finds, caches and interprets the contents of WAD files, and calls the node builder, whose results are kept in the cache directory as `.gwa` files.
 
-17 files, 6,277 lines.
+15 files, 6,029 lines.
 
-- **Uses:** DDF definitions (26), EPI library (16), Renderer (14), Engine core (8), DEH_EDGE (7), World and play simulation (5), glBSP (5), Platform layer (3), Menus and settings (3), RTS scripts (2), COAL bindings (1), Console (1)
+- **Uses:** DDF definitions (26), EPI library (16), Renderer (14), Engine core (8), World and play simulation (5), glBSP (5), Platform layer (3), Menus and settings (3), RTS scripts (2), COAL bindings (1), Console (1)
 - **Used by:** Renderer (14), Engine core (12), World and play simulation (9), Console (8), COAL bindings (3), Game flow and input (2), Sound and music (2), Menus and settings (1)
 
 ### Files
@@ -674,14 +669,13 @@ Finds, caches and interprets the contents of WAD files, and calls the DEH and no
 |---|---:|---|
 | `cpp/src/dm_data.h` | 169 | Line/sector flags, lump order, patch format |
 | `cpp/src/dm_structs.h` | 283 | On-disk WAD structures |
-| `cpp/src/l_deh.cc`, `.h` | 197 | Calls DEH_EDGE |
 | `cpp/src/l_glbsp.cc`, `.h` | 324 | Calls glBSP |
 | `cpp/src/tinybsp.cc` | 980 | Small BSP node builder *(not compiled)* |
 | `cpp/src/w_flat.cc`, `.h` | 478 | Flats, animation sequences |
 | `cpp/src/w_model.cc`, `.h` | 279 | MD2 models and skins |
 | `cpp/src/w_sprite.cc`, `.h` | 762 | Sprite frames and rotations |
 | `cpp/src/w_texture.cc`, `.h` | 511 | TEXTURE1/2 and PNAMES |
-| `cpp/src/w_wad.cc`, `.h` | 2,294 | WAD directory, lump cache, DDF/RTS loading order, HWA/GWA creation |
+| `cpp/src/w_wad.cc`, `.h` | 2,243 | WAD directory, lump cache, DDF/RTS loading order, GWA creation |
 
 ### Main data
 
@@ -693,12 +687,12 @@ Finds, caches and interprets the contents of WAD files, and calls the DEH and no
 
 | Type | Declared at | Purpose | Fields |
 |---|---|---|---|
-| `ddf_reader_t` | `cpp/src/w_wad.cc:77` | DDF lump name and its reader function | `name`, `print_name`, `func()` |
-| `data_file_c` | `cpp/src/w_wad.cc:114` | One loaded file: WAD, single lump, DDF, ... | `file_name`, `kind`, `file`, `sprite_lumps`, `flat_lumps`, `patch_lumps`, `colmap_lumps`, `tx_lumps`, `hires_lumps`, `level_markers`, `skin_markers`, `ddf_lumps[]`, `wadtex`, `deh_lump`, `coal_api`, `coal_huds`, `animated`, `switches`, `companion_gwa`, `dir_hash` |
-| `raw_filename_c` | `cpp/src/w_wad.cc:188` | File waiting to be loaded | `filename`, `kind` |
-| `lumpinfo_t` | `cpp/src/w_wad.cc:221` | Lump: position, size, file, kind | `name[]`, `position`, `size`, `file`, `sort_index`, `kind` |
-| `lumpheader_t` | `cpp/src/w_wad.cc:256` | Cached lump with user count (LRU list) | `id`, `users`, `lumpindex`, `next`, `prev` |
-| `wadtex_resource_c` | `cpp/src/w_wad.h:52` | Texture lumps of one WAD | `palette`, `pnames`, `texture1`, `texture2` |
+| `ddf_reader_t` | `cpp/src/w_wad.cc:76` | DDF lump name and its reader function | `name`, `print_name`, `func()` |
+| `data_file_c` | `cpp/src/w_wad.cc:113` | One loaded file: WAD, single lump, DDF, ... | `file_name`, `kind`, `file`, `sprite_lumps`, `flat_lumps`, `patch_lumps`, `colmap_lumps`, `tx_lumps`, `hires_lumps`, `level_markers`, `skin_markers`, `ddf_lumps[]`, `wadtex`, `coal_api`, `coal_huds`, `animated`, `switches`, `companion_gwa`, `dir_hash` |
+| `raw_filename_c` | `cpp/src/w_wad.cc:184` | File waiting to be loaded | `filename`, `kind` |
+| `lumpinfo_t` | `cpp/src/w_wad.cc:217` | Lump: position, size, file, kind | `name[]`, `position`, `size`, `file`, `sort_index`, `kind` |
+| `lumpheader_t` | `cpp/src/w_wad.cc:252` | Cached lump with user count (LRU list) | `id`, `users`, `lumpindex`, `next`, `prev` |
+| `wadtex_resource_c` | `cpp/src/w_wad.h:50` | Texture lumps of one WAD | `palette`, `pnames`, `texture1`, `texture2` |
 | `texture_set_c` | `cpp/src/w_texture.cc:39` | Textures of one WAD | `textures`, `num_tex` |
 | `texset_array_c` : `epi::array_c` | `cpp/src/w_texture.cc:53` | Textures of one WAD | - |
 | `texpatch_t` | `cpp/src/w_texture.h:80` | Patch inside a texture | `originx`, `originy`, `patch` |
@@ -735,9 +729,9 @@ Finds, caches and interprets the contents of WAD files, and calls the DEH and no
 
 | Type | Declared at | Values |
 |---|---|---|
-| `lump_kind_e` | `cpp/src/w_wad.cc:206` | `LMKIND_Normal`, `LMKIND_Marker`, `LMKIND_WadTex`, `LMKIND_DDFRTS`, `LMKIND_TX`, `LMKIND_Colmap`, `LMKIND_Flat`, `LMKIND_Sprite`, `LMKIND_Patch`, `LMKIND_HiRes` |
-| `filekind_e` | `cpp/src/w_wad.h:34` | `FLKIND_IWad`, `FLKIND_PWad`, `FLKIND_EWad`, `FLKIND_DWad`, `FLKIND_GWad`, `FLKIND_HWad`, `FLKIND_Lump`, `FLKIND_DDF`, `FLKIND_Demo`, `FLKIND_RTS`, `FLKIND_Deh` |
-| `lumplist_e` | `cpp/src/w_wad.h:65` | `LMPLST_Sprites`, `LMPLST_Flats`, `LMPLST_Patches` |
+| `lump_kind_e` | `cpp/src/w_wad.cc:202` | `LMKIND_Normal`, `LMKIND_Marker`, `LMKIND_WadTex`, `LMKIND_DDFRTS`, `LMKIND_TX`, `LMKIND_Colmap`, `LMKIND_Flat`, `LMKIND_Sprite`, `LMKIND_Patch`, `LMKIND_HiRes` |
+| `filekind_e` | `cpp/src/w_wad.h:34` | `FLKIND_IWad`, `FLKIND_PWad`, `FLKIND_EWad`, `FLKIND_DWad`, `FLKIND_GWad`, `FLKIND_Lump`, `FLKIND_DDF`, `FLKIND_Demo`, `FLKIND_RTS` |
+| `lumplist_e` | `cpp/src/w_wad.h:63` | `LMPLST_Sprites`, `LMPLST_Flats`, `LMPLST_Patches` |
 | *(unnamed)* | `cpp/src/dm_data.h:47` | `ML_LABEL`, `ML_THINGS`, `ML_LINEDEFS`, `ML_SIDEDEFS`, `ML_VERTEXES`, `ML_SEGS`, `ML_SSECTORS`, `ML_NODES`, `ML_SECTORS`, `ML_REJECT`, `ML_BLOCKMAP`, `ML_BEHAVIOR` |
 | *(unnamed)* | `cpp/src/dm_data.h:64` | `ML_GL_LABEL`, `ML_GL_VERT`, `ML_GL_SEGS`, `ML_GL_SSECT`, `ML_GL_NODES` |
 | `lineflag_e` | `cpp/src/dm_data.h:77` | `MLF_Blocking`, `MLF_BlockMonsters`, `MLF_TwoSided`, `MLF_UpperUnpegged`, `MLF_LowerUnpegged`, `MLF_Secret`, `MLF_SoundBlock`, `MLF_DontDraw`, `MLF_Mapped`, `MLF_PassThru`, `MLF_ShootBlock`, `MLF_SightBlock`, ... (13 in all) |
@@ -927,97 +921,7 @@ Parsers for the text files that define the game: things, weapons, attacks, line 
 | `dlight_type_e` | `cpp/ddf/thing.h:657` | `DLITE_None`, `DLITE_Modulate`, `DLITE_Add`, `DLITE_Compat_LIN`, `DLITE_Compat_QUAD` |
 | `weapon_flag_e` | `cpp/ddf/weapon.h:35` | `WPSP_None`, `WPSP_SilentToMon`, `WPSP_Animated`, `WPSP_SwitchAway`, `WPSP_Trigger`, `WPSP_Fresh`, `WPSP_Manual`, `WPSP_Partial` |
 
-## 9. DEH_EDGE
-
-Converts DeHackEd and BEX patches into DDF and RTS text, written to a WAD file. It has its own copy of the original Doom tables, in the namespace `Deh_Edge`, and no dependency on the engine.
-
-40 files, 16,859 lines.
-
-- **Uses:** nothing
-- **Used by:** WAD and resources (7)
-
-### Files
-
-| File | Lines | Contents |
-|---|---:|---|
-| `cpp/deh_edge/ammo.cc`, `.h` | 211 | Ammo changes |
-| `cpp/deh_edge/attacks.cc`, `.h` | 428 | Writes attack DDF |
-| `cpp/deh_edge/buffer.cc`, `.h` | 235 | Reads a patch from memory or file |
-| `cpp/deh_edge/convert.cc`, `.h` | 234 | Dispatches the conversion |
-| `cpp/deh_edge/dh_plugin.h` | 99 | Public plugin interface |
-| `cpp/deh_edge/english.h` | 737 | Original Doom text strings |
-| `cpp/deh_edge/frames.cc`, `.h` | 1,323 | State/frame changes and action mapping |
-| `cpp/deh_edge/i_defs.h` | 90 | Includes and basic types |
-| `cpp/deh_edge/info.cc`, `.h` | 1,740 | Original Doom state table |
-| `cpp/deh_edge/main.cc` | 568 | Plugin entry points and startup |
-| `cpp/deh_edge/misc.cc`, `.h` | 284 | Miscellaneous section (health, ammo limits, ...) |
-| `cpp/deh_edge/mobj.cc`, `.h` | 4,507 | Original Doom thing table |
-| `cpp/deh_edge/patch.cc`, `.h` | 1,359 | Parses DeHackEd and BEX patches |
-| `cpp/deh_edge/rscript.cc`, `.h` | 275 | Writes RTS scripts (boss deaths, par times) |
-| `cpp/deh_edge/sounds.cc`, `.h` | 755 | Original sound and music tables, and changes to them |
-| `cpp/deh_edge/storage.cc`, `.h` | 192 | Remembers changed values so that they can be undone |
-| `cpp/deh_edge/system.cc`, `.h` | 561 | Messages, errors, endianness |
-| `cpp/deh_edge/text.cc`, `.h` | 808 | Text, sprite-name and language changes |
-| `cpp/deh_edge/things.cc`, `.h` | 1,358 | Writes thing DDF |
-| `cpp/deh_edge/util.cc`, `.h` | 351 | String and number helpers |
-| `cpp/deh_edge/wad.cc`, `.h` | 357 | Writes the output WAD (HWA) |
-| `cpp/deh_edge/weapons.cc`, `.h` | 387 | Writes weapon DDF |
-
-### Main data
-
-The tables `states`, `mobjinfo`, `weapon_info`, `S_sfx`, `S_music` and `lang_list` are changed in place by the patch, then compared with the originals to decide what to write.
-
-### Structures and classes
-
-| Type | Declared at | Purpose | Fields |
-|---|---|---|---|
-| `attackextra_t` | `cpp/deh_edge/attacks.cc:75` | Attack data not in the Doom tables | `mt_num`, `atk_type`, `atk_height`, `translucency`, `flags` |
-| `memory_buffer_c` : `parse_buffer_api` | `cpp/deh_edge/buffer.cc:43` | Patch text in memory | `data`, `length`, `ptr` |
-| `actioninfo_t` | `cpp/deh_edge/frames.cc:84` | Doom action to DDF action | `ddf_name`, `act_flags`, `atk_1`, `atk_2`, `bex_name` |
-| `staterange_t` | `cpp/deh_edge/frames.cc:201` | States belonging to a thing | `obj_num`, `start1`, `end1`, `start2`, `end2` |
-| `input_buffer_c` | `cpp/deh_edge/main.cc:56` | A patch waiting to be converted | `buf`, `infoname`, `is_lump` |
-| `miscinfo_t` | `cpp/deh_edge/misc.cc:64` | Miscellaneous setting | `deh_name`, `minimum`, `var`, `affected_mobjs` |
-| `storageitem_t` | `cpp/deh_edge/storage.cc:60` | Saved original values | `target`, `value` |
-| `storagebox_t` | `cpp/deh_edge/storage.cc:67` | Saved original values | `next`, `prev`, `used`, `items[]` |
-| `progress_info_t` | `cpp/deh_edge/system.cc:64` | Progress bar state | `low_perc`, `high_perc`, `cur_perc` |
-| `langinfo_t` | `cpp/deh_edge/text.cc:95` | Text string and its replacement | `orig_text`, `ldf_name`, `deh_name`, `v166_index`, `new_text` |
-| `flagname_t` | `cpp/deh_edge/things.cc:103` | Thing flag name | `flag`, `name`, `bex` |
-| `playerinfo_t` | `cpp/deh_edge/things.cc:608` | Player start number | `name`, `num`, `remap` |
-| `pickupitem_t` | `cpp/deh_edge/things.cc:666` | Pickup by sprite | `spr_num`, `benefit`, `par_num`, `amount`, `limit`, `ldf`, `sound` |
-| `wadinfo_t` | `cpp/deh_edge/wad.cc:57` | WAD header | `id[]`, `numlumps`, `infotableofs` |
-| `lump_t` | `cpp/deh_edge/wad.cc:68` | Lump of the output WAD | `data`, `filepos`, `size`, `name[]` |
-| `parse_buffer_api` | `cpp/deh_edge/buffer.h:19` | Abstract patch reader | - |
-| `dehconvfuncs_t` | `cpp/deh_edge/dh_plugin.h:34` | Callbacks to the host program | `fatal_error()`, `print_msg()`, `progress_bar()`, `progress_text()` |
-| `state_t` | `cpp/deh_edge/info.h:415` | Doom state | `sprite`, `frame`, `tics`, `action`, `nextstate`, `misc1`, `misc2` |
-| `statedyn_t` | `cpp/deh_edge/info.h:428` | Grouping of states for output | `group`, `gr_idx`, `gr_next` |
-| `mobjinfo_t` | `cpp/deh_edge/mobj.h:285` | Doom thing definition | `name`, `doomednum`, `spawnstate`, `spawnhealth`, `seestate`, `seesound`, `reactiontime`, `attacksound`, `painstate`, `painchance`, `painsound`, `meleestate`, `missilestate`, `deathstate`, `xdeathstate`, `deathsound`, `speed`, `radius`, `height`, `mass`, `damage`, `activesound`, `flags`, `raisestate` |
-| `musicinfo_t` | `cpp/deh_edge/sounds.h:22` | Doom music entry | `orig_name`, `ddf_num`, `new_name` |
-| `sfxinfo_t` | `cpp/deh_edge/sounds.h:72` | Doom sound entry | `orig_name`, `singularity`, `priority`, `link`, `pitch`, `volume`, `new_name` |
-| `spritename_t` | `cpp/deh_edge/text.h:19` | Sprite name and its replacement | `orig_name`, `new_name` |
-| `fieldreference_t` | `cpp/deh_edge/things.h:36` | Patch field name and its target | `deh_name`, `var`, `field_type` |
-| `weaponinfo_t` | `cpp/deh_edge/weapons.h:20` | Doom weapon definition | `ddf_name`, `ammo`, `ammo_per_shot`, `bind_key`, `priority`, `flags`, `upstate`, `downstate`, `readystate`, `atkstate`, `flashstate` |
-
-### Enumerations
-
-| Type | Declared at | Values |
-|---|---|---|
-| `object_kind_e` | `cpp/deh_edge/patch.cc:72` | `O_MOBJ`, `O_AMMO`, `O_WEAPON`, `O_FRAME`, `O_SOUND`, `O_SPRITE` |
-| `sectionkind_e` | `cpp/deh_edge/patch.cc:686` | `DEH_THING`, `DEH_SOUND`, `DEH_FRAME`, `DEH_SPRITE`, `DEH_AMMO`, `DEH_WEAPON`, `DEH_PTR`, `DEH_CHEAT`, `DEH_MISC`, `BEX_HELPER`, `BEX_STRINGS`, `BEX_PARS`, ... (17 in all) |
-| `ammotype_e` | `cpp/deh_edge/ammo.h:20` | `am_bullet`, `am_shell`, `am_cell`, `am_rocket`, `NUMAMMO`, `am_noammo` |
-| `dehret_e` | `cpp/deh_edge/dh_plugin.h:55` | `DEH_OK`, `DEH_E_Unknown`, `DEH_E_BadArgs`, `DEH_E_NoFile`, `DEH_E_ParseError` |
-| `actflags_e` | `cpp/deh_edge/frames.h:19` | `AF_EXPLODE`, `AF_KEENDIE`, `AF_LOOK`, `AF_DETONATE`, `AF_SPREAD`, `AF_CHASER`, `AF_FALLER`, `AF_RAISER`, `AF_FLASH`, `AF_MAKEDEAD`, `AF_FACE`, `AF_SPECIAL`, ... (15 in all) |
-| `atkmethod_e` | `cpp/deh_edge/frames.h:44` | `RANGE`, `COMBAT`, `SPARE` |
-| `spritenum_t` | `cpp/deh_edge/info.h:19` | `SPR_TROO`, `SPR_SHTG`, `SPR_PUNG`, `SPR_PISG`, `SPR_PISF`, `SPR_SHTF`, `SPR_SHT2`, `SPR_CHGG`, `SPR_CHGF`, `SPR_MISG`, `SPR_MISF`, `SPR_SAWG`, ... (141 in all) |
-| `action_e` | `cpp/deh_edge/info.h:60` | `A_NULL`, `A_Light0`, `A_WeaponReady`, `A_Lower`, `A_Raise`, `A_Punch`, `A_ReFire`, `A_FirePistol`, `A_Light1`, `A_FireShotgun`, `A_Light2`, `A_FireShotgun2`, ... (88 in all) |
-| `statenum_t` | `cpp/deh_edge/info.h:159` | `S_NULL`, `S_LIGHTDONE`, `S_PUNCH`, `S_PUNCHDOWN`, `S_PUNCHUP`, `S_PUNCH1`, `S_PUNCH2`, `S_PUNCH3`, `S_PUNCH4`, `S_PUNCH5`, `S_PISTOL`, `S_PISTOLDOWN`, ... (1001 in all) |
-| `mobjflag_t` | `cpp/deh_edge/mobj.h:24` | `MF_SPECIAL`, `MF_SOLID`, `MF_SHOOTABLE`, `MF_NOSECTOR`, `MF_NOBLOCKMAP`, `MF_AMBUSH`, `MF_JUSTHIT`, `MF_JUSTATTACKED`, `MF_SPAWNCEILING`, `MF_NOGRAVITY`, `MF_DROPOFF`, `MF_PICKUP`, ... (31 in all) |
-| `mobjtype_t` | `cpp/deh_edge/mobj.h:128` | `MT_PLAYER`, `MT_POSSESSED`, `MT_SHOTGUY`, `MT_VILE`, `MT_FIRE`, `MT_UNDEAD`, `MT_TRACER`, `MT_SMOKE`, `MT_FATSO`, `MT_FATSHOT`, `MT_CHAINGUY`, `MT_TROOP`, ... (153 in all) |
-| `musictype_e` | `cpp/deh_edge/sounds.h:38` | `mus_None`, `mus_e1m1`, `mus_e1m2`, `mus_e1m3`, `mus_e1m4`, `mus_e1m5`, `mus_e1m6`, `mus_e1m7`, `mus_e1m8`, `mus_e1m9`, `mus_e2m1`, `mus_e2m2`, ... (69 in all) |
-| `sfxtype_e` | `cpp/deh_edge/sounds.h:101` | `sfx_None`, `sfx_pistol`, `sfx_shotgn`, `sfx_sgcock`, `sfx_dshtgn`, `sfx_dbopn`, `sfx_dbcls`, `sfx_dbload`, `sfx_plasma`, `sfx_bfg`, `sfx_sawup`, `sfx_sawidl`, ... (115 in all) |
-| `fieldtype_e` | `cpp/deh_edge/things.h:21` | `FT_ANY`, `FT_NONEG`, `FT_GTEQ1`, `FT_FRAME`, `FT_SOUND`, `FT_SPRITE`, `FT_SUBSPR`, `FT_AMMO`, `FT_BITS` |
-| `weapontype_e` | `cpp/deh_edge/weapons.h:38` | `wp_fist`, `wp_pistol`, `wp_shotgun`, `wp_chaingun`, `wp_missile`, `wp_plasma`, `wp_bfg`, `wp_chainsaw`, `wp_supershotgun`, `NUMWEAPONS` |
-
-## 10. glBSP
+## 9. glBSP
 
 Builds GL nodes for a WAD and writes them to a GWA file. Plain C, no dependency on the engine. `cmdline/` is the stand-alone program.
 
@@ -1099,7 +1003,7 @@ Some type names are the same as in the engine (`sector_t`, `seg_t`, `node_t`, ..
 | `displaytype_e` | `cpp/glbsp/src/glbsp.h:139` | `DIS_INVALID`, `DIS_BUILDPROGRESS`, `DIS_FILEPROGRESS`, `NUMOFGUITYPES` |
 | `glbsp_ret_e` | `cpp/glbsp/src/glbsp.h:212` | `GLBSP_E_OK`, `GLBSP_E_Unknown`, `GLBSP_E_BadArgs`, `GLBSP_E_BadInfoFixed`, `GLBSP_E_ReadError`, `GLBSP_E_WriteError`, `GLBSP_E_Cancelled` |
 
-## 11. COAL virtual machine
+## 10. COAL virtual machine
 
 A small script language derived from QuakeC: compiler and bytecode interpreter. The engine uses it only through `vm_c` and `CreateVM`.
 
@@ -1154,7 +1058,7 @@ Script values are `double`. Strings are offsets into string memory. Global, stri
 | `etype_t` | `cpp/coal/c_local.h:41` | `ev_INVALID`, `ev_void`, `ev_string`, `ev_float`, `ev_vector`, `ev_entity`, `ev_field`, `ev_function`, `ev_module`, `ev_pointer` |
 | *(unnamed)* | `cpp/coal/c_local.h:68` | `OP_NULL`, `OP_CALL`, `OP_RET`, `OP_PARM_F`, `OP_PARM_V`, `OP_IF`, `OP_IFNOT`, `OP_GOTO`, `OP_ERROR`, `OP_MOVE_F`, `OP_MOVE_V`, `OP_MOVE_S`, ... (51 in all) |
 
-## 12. COAL bindings
+## 11. COAL bindings
 
 Functions that COAL scripts can call. The HUD itself is a script: `coal_api.ec` and `coal_hud.ec` in `data/doom/`.
 
@@ -1175,7 +1079,7 @@ Functions that COAL scripts can call. The HUD itself is a script: `coal_api.ec` 
 
 One virtual machine, `ui_vm`. The native functions have the form `void f(coal::vm_c *vm, int argc)`.
 
-## 13. World and play simulation
+## 12. World and play simulation
 
 The game world and everything that moves in it. This is the largest component and the one whose results must not change.
 
@@ -1290,7 +1194,7 @@ mobj_t --subsector--> subsector_t --sector--> sector_t --floor/ceil--> surface_t
 | `playerweapon_flags_e` | `cpp/src/p_weapon.h:71` | `PLWEP_Removing` |
 | `slopetype_t` | `cpp/src/r_defs.h:346` | `ST_HORIZONTAL`, `ST_VERTICAL`, `ST_POSITIVE`, `ST_NEGATIVE` |
 
-## 14. RTS scripts
+## 13. RTS scripts
 
 Radius trigger scripts (`rscript.rts` and WAD lumps): map scripts started by position, deaths, heights and so on.
 
@@ -1360,7 +1264,7 @@ Radius trigger scripts (`rscript.rts` and WAD lumps): map scripts started by pos
 | `s_sound_kind_e` | `cpp/src/rad_defs.h:201` | `PSOUND_Normal`, `PSOUND_BossMan` |
 | `changetex_type_e` | `cpp/src/rad_defs.h:331` | `CHTEX_RightUpper`, `CHTEX_RightMiddle`, `CHTEX_RightLower`, `CHTEX_LeftUpper`, `CHTEX_LeftMiddle`, `CHTEX_LeftLower`, `CHTEX_Sky`, `CHTEX_Floor`, `CHTEX_Ceiling` |
 
-## 15. Savegames
+## 14. Savegames
 
 Saves and loads games. The file is self-describing: it contains the names and types of all fields, so old saves can still be read. See `docs/tech/save_sys.txt`; that document mentions LZO, but the code uses zlib.
 
@@ -1409,7 +1313,7 @@ Saves and loads games. The file is self-describing: it contains the names and ty
 |---|---|---|
 | `savefieldkind_e` | `cpp/src/sv_main.h:51` | `SFKIND_Invalid`, `SFKIND_Numeric`, `SFKIND_Index`, `SFKIND_String`, `SFKIND_Struct` |
 
-## 16. Game flow and input
+## 15. Game flow and input
 
 Starts and ends levels, manages players, turns input into player commands, and shows the intermission and finale. Demos are not implemented: the cases `ga_playdemo` and `ga_recorddemo` do nothing.
 
@@ -1469,7 +1373,7 @@ Starts and ends levels, manages players, turns input into player commands, and s
 | `stateenum_t` | `cpp/src/f_interm.h:33` | `NoState`, `StatCount`, `ShowNextLoc` |
 | `finalestage_e` | `cpp/src/f_finale.cc:61` | `f_text`, `f_pic`, `f_bunny`, `f_cast`, `f_done` |
 
-## 17. Networking
+## 16. Networking
 
 Schedules game tics. Multiplayer over a network does not work in this version: socket startup is an empty function, both link files are disabled, and nothing ever sets `netgame`. Only `n_network.cc` has an effect.
 
@@ -1500,7 +1404,7 @@ Schedules game tics. Multiplayer over a network does not work in this version: s
 | `net_node_c` | `cpp/src/n_reliable.h:24` | Remote computer | `sock`, `remote` |
 | `net_address_c` | `cpp/src/i_net.h:57` | IP address and port | `addr[]`, `port` |
 
-## 18. Renderer
+## 17. Renderer
 
 OpenGL 1.x renderer, using fixed-function calls (`glBegin`, matrix stack, texture combiners). It also contains the image system.
 
@@ -1611,7 +1515,7 @@ OpenGL 1.x renderer, using fixed-function calls (`glBegin`, matrix stack, textur
 | `edge_environment_e` | `cpp/src/r_units.h:70` | `ENV_NONE`, `ENV_SKIP_RGB` |
 | `wipetype_e` | `cpp/src/r_wipe.h:37` | `WIPE_None`, `WIPE_Melt`, `WIPE_Crossfade`, `WIPE_Pixelfade`, `WIPE_Top`, `WIPE_Bottom`, `WIPE_Left`, `WIPE_Right`, `WIPE_Spooky`, `WIPE_Doors`, `WIPE_NUMWIPES` |
 
-## 19. HUD and automap
+## 18. HUD and automap
 
 2D drawing, fonts, styles, messages and the automap.
 
@@ -1650,7 +1554,7 @@ OpenGL 1.x renderer, using fixed-function calls (`glBegin`, matrix stack, textur
 | `automap_color_e` | `cpp/src/am_map.h:73` | `AMCOL_Grid`, `AMCOL_Allmap`, `AMCOL_Wall`, `AMCOL_Step`, `AMCOL_Ledge`, `AMCOL_Ceil`, `AMCOL_Secret`, `AMCOL_Player`, `AMCOL_Monster`, `AMCOL_Corpse`, `AMCOL_Item`, `AMCOL_Missile`, ... (14 in all) |
 | `automap_state_e` | `cpp/src/am_map.h:99` | `AMST_Grid`, `AMST_Follow`, `AMST_Rotate`, `AMST_Things`, `AMST_Walls`, `AMST_Allmap` |
 
-## 20. Sound and music
+## 19. Sound and music
 
 Sound effects with a software mixer, music players and the SDL audio device.
 
@@ -1709,7 +1613,7 @@ Sound effects with a software mixer, music players and the SDL audio device.
 | `musevent_e` | `cpp/src/w32_mus.cc:53` | `MUS_EV_RELEASE_NOTE`, `MUS_EV_PLAY_NOTE`, `MUS_EV_PITCH_WHEEL`, `MUS_EV_SYSTEM`, `MUS_EV_CONTROLLER`, `MUS_EV_FIVE`, `MUS_EV_SCORE_END`, `MUS_EV_SEVEN` |
 | `musctrl_e` | `cpp/src/w32_mus.cc:67` | `MUS_CTRL_INSTRUMENT`, `MUS_CTRL_BANK`, `MUS_CTRL_MODULATION`, `MUS_CTRL_VOLUME`, `MUS_CTRL_PAN`, `MUS_CTRL_EXPRESSION`, `MUS_CTRL_REVERB`, `MUS_CTRL_CHORUS`, `MUS_CTRL_SUSTAIN_PEDAL`, `MUS_CTRL_SOFT_PEDAL`, `MUS_CTRL_SOUNDS_OFF`, `MUS_CTRL_NOTES_OFF`, ... (16 in all) |
 
-## 21. Timidity
+## 20. Timidity
 
 MIDI synthesiser using GUS patches, found through `timidity.cfg`. An old version of TiMidity, adapted for EDGE. It is to be replaced by the Rust crate `rustysynth` (see [step 8](rust-migration.md#step-8-sound-and-music-replacing-timidity)).
 
@@ -1752,7 +1656,7 @@ The current song, `voice[]`, `channel[]` and the tone banks are global.
 | `MidiEvent` | `cpp/timidity/playmidi.h:25` | Timed event | `time`, `channel`, `type`, `a`, `b` |
 | `Channel` | `cpp/timidity/playmidi.h:69` | MIDI channel state | `bank`, `program`, `volume`, `sustain`, `panning`, `pitchbend`, `expression`, `mono`, `variationbank`, `reverberation`, `chorusdepth`, `harmoniccontent`, `releasetime`, `attacktime`, `brightness`, `kit`, `sfx`, `pitchsens`, `pitchfactor`, `transpose`, `name` |
 | `Voice` | `cpp/timidity/playmidi.h:109` | Sounding note | `status`, `channel`, `note`, `velocity`, `clone_type`, `sample`, `left_sample`, `right_sample`, `clone_voice`, `orig_frequency`, `frequency`, `sample_offset`, `loop_start`, `loop_end`, `envelope_volume`, `modulation_volume`, `envelope_target`, `modulation_target`, `tremolo_sweep`, `tremolo_sweep_position`, `tremolo_phase`, `lfo_sweep`, `lfo_sweep_position`, `lfo_phase`, `vibrato_sweep`, `vibrato_sweep_position`, `vibrato_depth`, `vibrato_delay`, `starttime`, `echo_delay_count`, `echo_delay`, `sample_increment`, `envelope_increment`, `modulation_increment`, `tremolo_phase_increment`, `lfo_phase_increment`, `left_mix`, `right_mix`, `lr_mix`, `rr_mix`, `ce_mix`, `lfe_mix`, `left_amp`, `right_amp`, `lr_amp`, `rr_amp`, `ce_amp`, `lfe_amp`, `volume`, `tremolo_volume`, `lfo_volume`, `vibrato_sample_increment[]`, `envelope_rate[]`, `envelope_offset[]`, `vibrato_phase`, `vibrato_control_ratio`, `vibrato_control_counter`, `envelope_stage`, `modulation_stage`, `control_counter`, `modulation_delay`, `modulation_counter`, `panning`, `panned` |
-## 22. Third-party libraries, data and build
+## 21. Third-party libraries, data and build
 
 | Path | Contents |
 |---|---|

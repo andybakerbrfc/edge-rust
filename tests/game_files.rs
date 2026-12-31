@@ -107,17 +107,14 @@ fn missing_wads() {
 fn kinds_and_loading_order() {
     assert_eq!(
         files(&[
-            "loose.WAD", "-deh", "p.bex", "-file", "a.wad", "/abs/b.ddf", "-fast", "-script",
-            "s.rts", "-FILE", "c.hwa", "lump",
+            "loose.WAD", "-script", "s.rts", "-file", "a.wad", "/abs/b.ddf", "-fast", "-FILE", "lump",
         ]),
         [
             ("game/loose.WAD".to_owned(), filekind_e::FLKIND_PWad),
             ("game/a.wad".to_owned(), filekind_e::FLKIND_PWad),
             ("/abs/b.ddf".to_owned(), filekind_e::FLKIND_DDF),
-            ("game/c.hwa".to_owned(), filekind_e::FLKIND_HWad),
             ("game/lump".to_owned(), filekind_e::FLKIND_Lump),
             ("game/s.rts".to_owned(), filekind_e::FLKIND_RTS),
-            ("game/p.bex".to_owned(), filekind_e::FLKIND_Deh),
         ]
     );
 }
@@ -129,6 +126,5 @@ fn unsuitable_files_are_refused() {
         error(&["-script", "a.wad"]),
         "Illegal filename for -script: a.wad\n"
     );
-    assert_eq!(error(&["-deh", "a.RTS"]), "Illegal filename for -deh: a.RTS\n");
     assert!(error(&["-file", "a.edm"]).contains("no longer supported"));
 }

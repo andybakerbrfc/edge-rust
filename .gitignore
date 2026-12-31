@@ -32,7 +32,6 @@ edge.wad
 ERRS
 /core
 /core.[0-9]*
-deh_debug.log
 gb_debug.txt
 glbsp_doc.tmp
 

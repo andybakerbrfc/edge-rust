@@ -7,7 +7,6 @@ LIBS=	src/libedge1.a \
 	timidity/libtimidity.a \
 	epi/libepi.a \
 	glbsp/libglbsp.a \
-	deh_edge/libdehedge.a \
 	linux_lib/lua-5.1.3/src/liblua.a \
 	linux_lib/libpng-1.2.12/libpng.a \
 	linux_lib/jpeg-6b/libjpeg.a \

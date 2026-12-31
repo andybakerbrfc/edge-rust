@@ -144,7 +144,6 @@ Old formats:
 .vga  : VGA Text Screen (80x25 chars).
 .mus  : Doom Music format.
 
-.deh  : DeHackEd patch files.
 .skn  : Skin definition files.
 
 

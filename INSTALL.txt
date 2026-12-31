@@ -59,7 +59,7 @@ following document: docs/tech/libraries.txt
 
 The Makefiles not only build the main engine code
 (i.e. all the stuff in the src/ directory) but also build
-the EPI, DEH_EDGE, COAL, TIMIDITY and GLBSP libraries.
+the EPI, COAL, TIMIDITY and GLBSP libraries.
 
 The following libraries are linked statically in the
 release builds and must be built manually beforehand:

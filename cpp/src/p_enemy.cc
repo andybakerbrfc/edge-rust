@@ -628,7 +628,7 @@ void P_ActCubeSpawn(mobj_t * cube)
 
 	targ = cube->target;
 
-	// -AJA- 2007/07/28: workaround for DeHackEd patches using S_SPAWNFIRE
+	// -AJA- 2007/07/28: this action may be used by things without a suitable attack
 	if (!targ || !cube->currentattack ||
 		cube->currentattack->attackstyle != ATK_SHOOTTOSPOT)
 		return;

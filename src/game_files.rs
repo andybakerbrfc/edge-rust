@@ -17,13 +17,10 @@ pub enum filekind_e {
     FLKIND_EWad = 2,
     /// EDGEDS.WAD
     FLKIND_DWad = 3,
-    /// A converted DeHackEd patch.
-    FLKIND_HWad = 5,
     /// A single lump.
-    FLKIND_Lump = 6,
-    FLKIND_DDF = 7,
-    FLKIND_RTS = 9,
-    FLKIND_Deh = 10,
+    FLKIND_Lump = 5,
+    FLKIND_DDF = 6,
+    FLKIND_RTS = 8,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -131,27 +128,14 @@ pub fn AddCommandLineFiles(args: &Args, game_dir: &[u8]) -> Result<Vec<raw_filen
         files.push(AddSingleCmdLineFile(name, game_dir)?);
     }
 
-    for (option, kind, wrong) in [
-        (
-            "-script",
-            filekind_e::FLKIND_RTS,
-            ["wad", "gwa", "hwa", "ddf", "deh", "bex"].as_slice(),
-        ),
-        (
-            "-deh",
-            filekind_e::FLKIND_Deh,
-            ["wad", "gwa", "hwa", "ddf", "rts"].as_slice(),
-        ),
-    ] {
-        for name in option_values(args, option) {
-            if has_extension(name, wrong) {
-                return Err(format!("Illegal filename for {option}: {}\n", show(name)));
-            }
-            files.push(raw_filename_c {
-                kind,
-                filename: path::PATH_Join(game_dir, name),
-            });
+    for name in option_values(args, "-script") {
+        if has_extension(name, &["wad", "gwa", "ddf"]) {
+            return Err(format!("Illegal filename for -script: {}\n", show(name)));
         }
+        files.push(raw_filename_c {
+            kind: filekind_e::FLKIND_RTS,
+            filename: path::PATH_Join(game_dir, name),
+        });
     }
     Ok(files)
 }
@@ -180,14 +164,10 @@ fn AddSingleCmdLineFile(name: &[u8], game_dir: &[u8]) -> Result<raw_filename_c, 
     }
     let kind = if has_extension(name, &["wad"]) {
         filekind_e::FLKIND_PWad
-    } else if has_extension(name, &["hwa"]) {
-        filekind_e::FLKIND_HWad
     } else if has_extension(name, &["rts"]) {
         filekind_e::FLKIND_RTS
     } else if has_extension(name, &["ddf", "ldf"]) {
         filekind_e::FLKIND_DDF
-    } else if has_extension(name, &["deh", "bex"]) {
-        filekind_e::FLKIND_Deh
     } else {
         filekind_e::FLKIND_Lump
     };
