@@ -28,21 +28,19 @@
 
 #include "e_event.h"
 
-void E_Main(int argc, const char **argv);
-void E_Idle(void);
-void E_Tick(void);
-
 void E_TitleTicker(void);
 void E_AdvanceTitle(void);
 void E_StartTitle(void);
-void E_EngineShutdown(void);
+extern "C" void E_EngineShutdown(void);  // in src/engine.rs
 void E_ForceWipe(void);
 void E_Display(void);
+void E_SystemStartup(void);
 
 // startup progress stuff
 
 void E_ProgressMessage(const char *message);
 void E_LocalProgress(int step, int total);
+void E_GlobalProgress(int step, int size, int total);
 
 void E_NodeMessage(const char *message);
 void E_NodeProgress(int perc);
@@ -58,6 +56,10 @@ extern int app_state;
 
 extern bool m_screenshot_required;
 extern bool need_save_screenshot;
+
+// takes a screenshot every screenshot_rate tics.
+// Must be used in conjunction with singletics.
+extern int screenshot_rate;
 
 #endif // __E_MAIN__
 

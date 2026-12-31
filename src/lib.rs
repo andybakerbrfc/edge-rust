@@ -4,4 +4,12 @@
 //! input and rendering stay in C++, under `cpp/`.  Gameplay must not change,
 //! so each port is tested against output recorded from the original code.
 
+pub mod args;
+mod bridge;
+pub mod c_text;
+pub mod directories;
+pub mod engine;
+pub mod game_files;
+pub mod path;
 pub mod random;
+pub mod settings;

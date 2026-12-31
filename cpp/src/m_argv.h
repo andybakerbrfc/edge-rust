@@ -28,18 +28,19 @@
 
 #include "i_defs.h"
 
+// Implemented in Rust: see src/args.rs
+
+extern "C" {
+
 // Returns the position of the given parameter
 // in the arg list (0 if not found).
 int M_CheckParm(const char *check);
-int M_CheckNextParm(const char *check, int prev);
 const char *M_GetParm(const char *check);
-void M_InitArguments(int argc, const char **argv);
-void M_ApplyResponseFile(const char *name, int position);
 void M_CheckBooleanParm(const char *parm, bool *boolval, bool reverse);
-void M_CheckBooleanCVar(const char *parm, cvar_c *var, bool reverse);
 const char *M_GetArgument(int argnum);
 int M_GetArgCount(void);
-void M_DebugDumpArgs(void);
+
+} // extern "C"
 
 #endif // __M_ARGV__
 

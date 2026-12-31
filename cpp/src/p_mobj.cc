@@ -68,6 +68,8 @@
 
 #include "epi/arrays.h"
 
+#include <float.h>
+
 #include <list>
 
 #define LADDER_FRICTION  0.5f
@@ -986,6 +988,15 @@ static void P_XYMovement(mobj_t * mo, const region_properties_t *props)
 		mo->mom.y *= props->friction;
 	}
 
+	// Below FLT_MIN, rounding can cancel out the friction.  The momentum would
+	// then get stuck just above zero, and the object would never stop.
+	// The sign is kept, as when the CPU flushes such numbers to zero.
+	if (fabs(mo->mom.x) < FLT_MIN)
+		mo->mom.x = copysignf(0.0f, mo->mom.x);
+
+	if (fabs(mo->mom.y) < FLT_MIN)
+		mo->mom.y = copysignf(0.0f, mo->mom.y);
+
 	if (mo->player)
 	{
 		float x_diff = fabs(orig_x - mo->x);
@@ -1241,6 +1252,10 @@ static void P_ZMovement(mobj_t * mo, const region_properties_t *props)
 		mo->mom.z *= props->friction;
 	else
 		mo->mom.z *= props->drag;
+
+	// avoid getting stuck just above zero, see P_XYMovement
+	if (fabs(mo->mom.z) < FLT_MIN)
+		mo->mom.z = copysignf(0.0f, mo->mom.z);
 
 	if (mo->player)
 	{

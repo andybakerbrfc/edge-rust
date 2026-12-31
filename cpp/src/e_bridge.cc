@@ -1,0 +1,594 @@
+//----------------------------------------------------------------------------
+//  EDGE Bridge between Rust and C++
+//----------------------------------------------------------------------------
+//
+//  Copyright (c) 1999-2009  The EDGE Team.
+//
+//  This program is free software; you can redistribute it and/or
+//  modify it under the terms of the GNU General Public License
+//  as published by the Free Software Foundation; either version 2
+//  of the License, or (at your option) any later version.
+//
+//  This program is distributed in the hope that it will be useful,
+//  but WITHOUT ANY WARRANTY; without even the implied warranty of
+//  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//  GNU General Public License for more details.
+//
+//----------------------------------------------------------------------------
+//
+//  Based on the DOOM source code, released by Id Software under the
+//  following copyright:
+//
+//    Copyright (C) 1993-1996 by id Software, Inc.
+//
+//----------------------------------------------------------------------------
+//
+//  Functions called by the Rust code (declared in src/bridge.rs), and the
+//  global variables from e_main.cc which other C++ files still use.  This
+//  file should shrink as more of the engine moves to Rust.
+//
+
+#include "i_defs.h"
+
+#include <time.h>
+
+#include "epi/path.h"
+
+#include "am_map.h"
+#include "con_gui.h"
+#include "con_main.h"
+#include "con_var.h"
+#include "dm_defs.h"
+#include "dm_state.h"
+#include "dstrings.h"
+#include "e_input.h"
+#include "e_main.h"
+#include "e_statehash.h"
+#include "g_game.h"
+#include "hu_stuff.h"
+#include "m_argv.h"
+#include "m_cheat.h"
+#include "m_menu.h"
+#include "m_misc.h"
+#include "n_network.h"
+#include "p_setup.h"
+#include "p_spec.h"
+#include "r_colormap.h"
+#include "r_gldefs.h"
+#include "r_image.h"
+#include "r_local.h"
+#include "r_modes.h"
+#include "rad_trig.h"
+#include "s_music.h"
+#include "s_sound.h"
+#include "sv_main.h"
+#include "version.h"
+#include "vm_coal.h"
+#include "w_model.h"
+#include "w_sprite.h"
+#include "w_texture.h"
+#include "w_wad.h"
+#include "z_zone.h"
+
+// ---- Global variables ----
+
+// Application active?
+int app_state = APP_STATE_ACTIVE;
+
+bool singletics = false;  // debug flag to cancel adaptiveness
+
+FILE *logfile = NULL;
+FILE *debugfile = NULL;
+
+gameflags_t default_gameflags =
+{
+	false,  // nomonsters
+	false,  // fastparm
+
+	false,  // respawn
+	false,  // res_respawn
+	false,  // item respawn
+
+	false,  // true 3d gameplay
+	MENU_GRAV_NORMAL, // gravity
+	false,  // more blood
+
+	true,   // jump
+	true,   // crouch
+	true,   // mlook
+	AA_ON,  // autoaim
+     
+	true,   // cheats
+	true,   // have_extra
+	false,  // limit_zoom
+	false,  // shadows
+	false,  // halos
+
+	false,    // edge_compat
+	true,     // kicking
+	true,     // weapon_switch
+	true,     // pass_missile
+	false,    // team_damage
+};
+
+// -KM- 1998/12/16 These flags are the users prefs and are copied to
+//   gameflags when a new level is started.
+// -AJA- 2000/02/02: Removed initialisation (done in code using
+//       `default_gameflags').
+
+gameflags_t global_flags;
+
+bool swapstereo = false;
+bool mus_pause_stop = false;
+bool png_scrshots = false;
+bool autoquickload = false;
+
+std::string cfgfile;
+std::string iwad_base;
+
+std::string cache_dir;
+std::string ddf_dir;
+std::string game_dir;
+std::string home_dir;
+std::string save_dir;
+std::string shot_dir;
+
+extern cvar_c m_language;
+extern cvar_c g_aggression;
+
+cvar_c ddf_strict;
+cvar_c ddf_lax;
+cvar_c ddf_quiet;
+
+//
+// SetLanguage
+//
+void SetLanguage(void)
+{
+	const char *want_lang = M_GetParm("-lang");
+	if (! want_lang)
+		want_lang = M_GetParm("-language");
+
+	if (want_lang)
+		m_language = want_lang;
+
+	if (language.Select(m_language.str))
+		return;
+
+	I_Warning("Invalid language: '%s'\n", m_language.str);
+
+	if (! language.IsValid())
+		if (! language.Select(0))
+			I_Error("Unable to select any language!");
+
+	m_language = language.GetName();
+}
+
+//
+// SpecialWadVerify
+//
+static void SpecialWadVerify(void)
+{
+	int lump = W_CheckNumForName("EDGEVER");
+	if (lump < 0)
+		I_Error("EDGEVER lump not found. Get EDGE.WAD at http://edge.sourceforge.net/");
+
+	const void *data = W_CacheLumpNum(lump);
+
+	// parse version number
+	const char *s = (const char*)data;
+	int wad_ver = atoi(s) * 100;
+
+	while (isdigit(*s)) s++;
+	s++;
+	wad_ver += atoi(s);
+
+	W_DoneWithLump(data);
+
+	I_Printf("EDGE.WAD version %1.2f found.\n", wad_ver / 100.0);
+
+	if (wad_ver < EDGE_WAD_VERSION)
+	{
+		I_Warning("EDGE.WAD is an older version (expected %1.2f)\n",
+		          EDGE_WAD_VERSION / 100.0);
+	}
+	else if (wad_ver > EDGE_WAD_VERSION)
+	{
+		I_Warning("EDGE.WAD is a newer version (expected %1.2f)\n",
+		          EDGE_WAD_VERSION / 100.0);
+	}
+}
+
+//
+// ShowNotice
+//
+static void ShowNotice(void)
+{
+	CON_MessageColor(RGB_MAKE(64,192,255));
+
+	I_Printf("%s", language["Notice"]);
+}
+
+
+// ---- Interface for Rust ----
+
+// C++ exceptions must never reach the Rust code.  Nothing is expected to
+// throw one, so it is treated as a fatal error.
+template <typename F> static auto Guard(F func) -> decltype(func())
+{
+	try
+	{
+		return func();
+	}
+	catch (...)
+	{
+		I_Error("Unexpected internal failure occurred!\n");
+		abort();  // not reached
+	}
+}
+
+// Same layout as Settings in src/settings.rs
+typedef struct
+{
+	gameflags_t flags;
+
+	int screen_width, screen_height, screen_bits;
+	int sprite_kludge;
+	int screenshot_rate;
+	int use_dlights;
+
+	// values for console variables, or -1 to leave them alone
+	int aggression;
+	int ddf_strict, ddf_lax, ddf_quiet;
+
+	bool fullscreen;
+	bool rotatemap;
+	bool nosound, nomusic, nocdmusic;
+	bool singletics;
+	bool autoquickload;
+}
+bridge_settings_t;
+
+static_assert(sizeof(gameflags_t) == 32, "GameFlags in src/settings.rs must match");
+static_assert(sizeof(bridge_settings_t) == 80, "Settings in src/settings.rs must match");
+
+// defines a function which just calls an existing one
+#define BRIDGE(name, call)  void name(void) { Guard([] { call; }); }
+
+extern "C" {
+
+void bridge_error(const char *message)
+{
+	I_Error("%s", message);
+	abort();  // not reached
+}
+
+void bridge_print(const char *message)
+{
+	Guard([=] { I_Printf("%s", message); });
+}
+
+void bridge_debug(const char *message)
+{
+	Guard([=] { I_Debugf("%s", message); });
+}
+
+// ---- startup and shutdown ----
+
+void bridge_early_init(bool allow_core_dump)
+{
+	Guard([=]
+	{
+		I_SetupSignalHandlers(allow_core_dump);
+		I_CheckAlreadyRunning();
+
+		epi::Init();
+		Z_Init();
+
+		global_flags = default_gameflags;
+	});
+}
+
+void bridge_show_version_and_exit(void)
+{
+	// -AJA- using I_Error here, since I_Printf crashes this early on
+	I_Error("\nEDGE version is " EDGEVERSTR "\n");
+	abort();  // not reached
+}
+
+void bridge_set_directories(const char *home, const char *game, const char *ddf,
+	const char *cache, const char *save, const char *shot, const char *config)
+{
+	Guard([=]
+	{
+		home_dir  = home;
+		game_dir  = game;
+		ddf_dir   = ddf;
+		cache_dir = cache;
+		save_dir  = save;
+		shot_dir  = shot;
+		cfgfile   = config;
+
+		DDF_SetWhere(ddf_dir);
+
+		SV_ClearSlot("current");
+	});
+}
+
+// -AJA- 2003/11/08 The log file gets all CON_Printfs, I_Printfs,
+//                  I_Warnings and I_Errors.
+void bridge_open_log_files(bool want_log)
+{
+	Guard([=]
+	{
+		std::string log_fn  (epi::PATH_Join(home_dir.c_str(), EDGELOGFILE));
+		std::string debug_fn(epi::PATH_Join(home_dir.c_str(), "debug.txt"));
+
+		if (want_log)
+		{
+			logfile = fopen(log_fn.c_str(), "w");
+
+			if (!logfile)
+				I_Error("[E_Startup] Unable to create log file\n");
+		}
+
+		debugfile = fopen(debug_fn.c_str(), "w");
+
+		if (!debugfile)
+			I_Error("[E_Startup] Unable to create debugfile");
+	});
+}
+
+void bridge_console_init(void)
+{
+	Guard([] { CON_InitConsole(); CON_ResetAllVars(); });
+}
+
+void bridge_show_banner(void)
+{
+	Guard([]
+	{
+		time_t cur_time;
+		char timebuf[100];
+
+		time(&cur_time);
+		strftime(timebuf, 99, "%I:%M %p on %d/%b/%Y", localtime(&cur_time));
+
+		I_Debugf("[Log file created at %s]\n\n", timebuf);
+		I_Debugf("[Debug file created at %s]\n\n", timebuf);
+
+		I_Printf("EDGE v" EDGEVERSTR " compiled on " __DATE__ " at " __TIME__ "\n");
+		I_Printf("EDGE homepage is at http://edge.sourceforge.net/\n");
+		I_Printf("EDGE is based on DOOM by id Software http://www.idsoftware.com/\n");
+	});
+}
+
+BRIDGE(bridge_load_config,  M_LoadDefaults())
+BRIDGE(bridge_console_args, CON_HandleProgramArgs())
+
+void bridge_get_settings(bridge_settings_t *s)
+{
+	s->flags = global_flags;
+
+	s->screen_width    = SCREENWIDTH;
+	s->screen_height   = SCREENHEIGHT;
+	s->screen_bits     = SCREENBITS;
+	s->sprite_kludge   = sprite_kludge;
+	s->screenshot_rate = screenshot_rate;
+	s->use_dlights     = use_dlights;
+
+	s->aggression = -1;
+	s->ddf_strict = -1;
+	s->ddf_lax    = -1;
+	s->ddf_quiet  = -1;
+
+	s->fullscreen    = FULLSCREEN;
+	s->rotatemap     = rotatemap;
+	s->nosound       = nosound;
+	s->nomusic       = nomusic;
+	s->nocdmusic     = nocdmusic;
+	s->singletics    = singletics;
+	s->autoquickload = autoquickload;
+}
+
+void bridge_set_settings(const bridge_settings_t *s)
+{
+	Guard([=]
+	{
+		global_flags = s->flags;
+
+		SCREENWIDTH     = s->screen_width;
+		SCREENHEIGHT    = s->screen_height;
+		SCREENBITS      = s->screen_bits;
+		sprite_kludge   = s->sprite_kludge;
+		screenshot_rate = s->screenshot_rate;
+		use_dlights     = s->use_dlights;
+
+		if (s->aggression >= 0) g_aggression = s->aggression;
+		if (s->ddf_strict >= 0) ddf_strict = s->ddf_strict;
+		if (s->ddf_lax    >= 0) ddf_lax    = s->ddf_lax;
+		if (s->ddf_quiet  >= 0) ddf_quiet  = s->ddf_quiet;
+
+		strict_errors = ddf_strict.d ? true : false;
+		lax_errors    = ddf_lax.d    ? true : false;
+		no_warnings   = ddf_quiet.d  ? true : false;
+
+		FULLSCREEN    = s->fullscreen;
+		rotatemap     = s->rotatemap;
+		nosound       = s->nosound;
+		nomusic       = s->nomusic;
+		nocdmusic     = s->nocdmusic;
+		singletics    = s->singletics;
+		autoquickload = s->autoquickload;
+	});
+}
+
+void bridge_system_startup(void)
+{
+	Guard([]
+	{
+		E_SystemStartup();
+
+		// Needs to be done once the system is up and running
+		I_PutTitle("EDGE v" EDGEVERSTR);
+	});
+}
+
+void bridge_startup_complete(void)
+{
+	Guard([]
+	{
+		CON_MessageColor(RGB_MAKE(255,255,0));
+		I_Printf("EDGE v" EDGEVERSTR " initialisation complete.\n");
+	});
+}
+
+BRIDGE(bridge_shutdown, epi::Shutdown())
+
+void bridge_global_progress(int step, int size, int total)
+{
+	Guard([=] { E_GlobalProgress(step, size, total); });
+}
+
+void bridge_add_file(const char *name, int kind)
+{
+	Guard([=] { W_AddRawFilename(name, kind); });
+}
+
+void bridge_set_iwad_base(const char *name)
+{
+	Guard([=] { iwad_base = name; });
+}
+
+void bridge_turbo_message(int scale)
+{
+	Guard([=] { CON_MessageLDF("TurboScale", scale); });
+}
+
+void bridge_set_turbo(int scale)
+{
+	Guard([=] { E_SetTurboScale(scale); });
+}
+
+// ---- startup steps ----
+
+void bridge_ddf_init(void)
+{
+	Guard([]
+	{
+		I_Debugf("- Initialising DDF\n");
+		DDF_Init(EDGEVER);
+	});
+}
+
+BRIDGE(bridge_rad_init,             RAD_Init())
+BRIDGE(bridge_w_init_files,         W_InitMultipleFiles())
+BRIDGE(bridge_v_init_palette,       V_InitPalette())
+BRIDGE(bridge_hu_init,              HU_Init())
+BRIDGE(bridge_w_init_flats,         W_InitFlats())
+BRIDGE(bridge_w_init_textures,      W_InitTextures())
+BRIDGE(bridge_con_start,            CON_Start())
+BRIDGE(bridge_verify_edge_wad,      SpecialWadVerify())
+BRIDGE(bridge_m_init_con_vars,      M_InitMiscConVars())
+BRIDGE(bridge_w_read_ddf,           W_ReadDDF())
+BRIDGE(bridge_ddf_clean_up,         DDF_CleanUp())
+BRIDGE(bridge_set_language,         SetLanguage())
+BRIDGE(bridge_show_notice,          ShowNotice())
+BRIDGE(bridge_sv_init,              SV_MainInit())
+BRIDGE(bridge_w_create_user_images, W_ImageCreateUser())
+BRIDGE(bridge_w_init_sprites,       W_InitSprites())
+BRIDGE(bridge_w_process_tx_hi,      W_ProcessTX_HI())
+BRIDGE(bridge_w_init_models,        W_InitModels())
+BRIDGE(bridge_m_init,               M_Init())
+BRIDGE(bridge_r_init,               R_Init())
+BRIDGE(bridge_p_init,               P_Init())
+BRIDGE(bridge_p_map_init,           P_MapInit())
+BRIDGE(bridge_p_init_switches,      P_InitSwitchList())
+BRIDGE(bridge_w_init_anims,         W_InitPicAnims())
+BRIDGE(bridge_s_init,               S_Init())
+BRIDGE(bridge_n_init,               N_InitNetwork())
+BRIDGE(bridge_m_cheat_init,         M_CheatInit())
+BRIDGE(bridge_vm_init,              VM_InitCoal())
+BRIDGE(bridge_vm_load_scripts,      VM_LoadScripts())
+
+// ---- starting a game ----
+
+BRIDGE(bridge_start_title, E_StartTitle())
+
+void bridge_load_game(int slot)
+{
+	Guard([=] { G_DeferredLoadGame(slot); });
+}
+
+void bridge_new_game(int skill, int deathmatch, const char *map, int bots)
+{
+	Guard([=]
+	{
+		newgame_params_c params;
+
+		params.skill = (skill_t)skill;
+		params.deathmatch = deathmatch;
+
+		params.map = G_LookupMap(map);
+
+		if (! params.map)
+			I_Error("-warp: no such level '%s'\n", map);
+
+		SYS_ASSERT(G_MapExists(params.map));
+		SYS_ASSERT(params.map->episode);
+
+		params.random_seed = I_PureRandom();
+
+		params.SinglePlayer(bots);
+
+		G_DeferredNewGame(params);
+	});
+}
+
+// ---- main loop ----
+
+bool bridge_is_active(void)
+{
+	return (app_state & APP_STATE_ACTIVE) != 0;
+}
+
+bool bridge_quit_requested(void)
+{
+	return (app_state & APP_STATE_PENDING_QUIT) != 0;
+}
+
+int bridge_try_run_tics(bool *fresh)
+{
+	return Guard([=] { return N_TryRunTics(fresh); });
+}
+
+unsigned long long bridge_state_hash(void)
+{
+	return Guard([] { return E_GameStateHash(); });
+}
+
+BRIDGE(bridge_read_input,   I_ControlGetEvents())
+BRIDGE(bridge_big_stuff,    G_BigStuff())
+BRIDGE(bridge_display,      E_Display())
+BRIDGE(bridge_con_ticker,   CON_Ticker())
+BRIDGE(bridge_m_ticker,     M_Ticker())
+BRIDGE(bridge_g_ticker,     G_Ticker())
+BRIDGE(bridge_sound_ticker, S_SoundTicker())
+BRIDGE(bridge_music_ticker, S_MusicTicker())
+BRIDGE(bridge_net_update,   N_NetUpdate())
+
+// ---- used when quitting ----
+
+BRIDGE(bridge_quit_net_game,  N_QuitNetGame())
+BRIDGE(bridge_stop_music,     S_StopMusic())
+BRIDGE(bridge_sound_shutdown, S_Shutdown())
+
+void bridge_sleep(int milliseconds)
+{
+	Guard([=] { I_Sleep(milliseconds); });
+}
+
+} // extern "C"
+
+//--- editor settings ---
+// vi:ts=4:sw=4:noexpandtab

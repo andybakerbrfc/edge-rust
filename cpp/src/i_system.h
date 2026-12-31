@@ -126,7 +126,7 @@ void I_ShutdownControl(void);
 // I_StartupControl().  Should be called from I_SystemShutdown(), the
 // main code never calls this function.
 
-int I_PureRandom(void);
+extern "C" int I_PureRandom(void);  // in src/engine.rs
 // Returns a fairly random value, used as seed for EDGE's internal
 // random engine.  If this function would return a constant value,
 // everything would still work great, except that random events before

@@ -27,6 +27,25 @@ It is not in the repository. Then:
 
 Run the game from the project root, where the build puts the final `edge.wad`.
 
+## Checking that gameplay has not changed
+
+`tests/gameplay.rs` plays four maps with bots and compares every tic with a
+recording of the original C++ version. It needs the Doom WADs and OpenGL, but
+does not open a window:
+
+    EDGE_TEST_DOOM=/path/to/DOOM.WAD EDGE_TEST_DOOM2=/path/to/DOOM2.WAD \
+        cargo test --release --test gameplay -- --ignored
+
+Run it after every change to the engine. It uses these debugging options:
+
+| Option | Effect |
+|---|---|
+| `-seed <number>` | Fixes the random numbers, so that a game can be repeated |
+| `-record-state <file>` | Writes a checksum of the game state for every tic |
+| `-record-tics <count>` | How many tics to record before quitting |
+
+## Other platforms
+
 Only Linux is supported for now. The makefiles in `cpp/` are for other
 platforms: they no longer produce a working program, and are kept for their
 compiler settings.

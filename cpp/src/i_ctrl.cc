@@ -173,7 +173,7 @@ void HandleFocusLost(void)
 {
 	I_GrabCursor(false);
 
-	E_Idle();
+	E_ReleaseAllKeys();
 
 	// No longer active
 	app_state &= ~APP_STATE_ACTIVE;							

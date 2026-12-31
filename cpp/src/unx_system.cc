@@ -427,16 +427,6 @@ void I_SystemShutdown(void)
 }
 
 //
-// I_PureRandom
-//
-// Returns as-random-as-possible 32 bit values.
-//
-int I_PureRandom(void)
-{
-	return ((int)time(NULL) ^ (int)I_ReadMicroSeconds()) & 0x7FFFFFFF;
-}
-
-//
 // I_ReadMicroSeconds
 //
 u32_t I_ReadMicroSeconds(void)
