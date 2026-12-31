@@ -88,7 +88,7 @@ Comments from the C/C++ code are part of the project's history and must not be l
    | `service` | Driving ports: what other crates use, and their implementations | `…Service`. An implementation has a prefix which says how it works | `LumpService`, `IndexedLumpService` |
    | `domain` | Types used by the other modules | | `LumpName` |
 
-   A crate with nothing to read or write, such as `edge-parse`, has only a `domain`.
+   A crate leaves out the modules it does not need. `edge-parse` has only a `domain`, and `edge-boom` only a `service`, because its caller supplies the data.
 
    Models of the game, such as typed definitions, are in the `domain` of `edge-core`. It does not depend on other crates of the project, and does not know the file format they come from.
 3. **Each main type or trait has its own file,** named after it: `LumpService` is in `src/service/lump_service.rs`.

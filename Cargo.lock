@@ -29,6 +29,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "edge-boom"
+version = "0.1.0"
+dependencies = [
+ "edge-core",
+ "log",
+]
+
+[[package]]
 name = "edge-core"
 version = "0.1.0"
 

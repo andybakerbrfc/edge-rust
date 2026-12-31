@@ -246,3 +246,25 @@ else if ((isalnum(character)) || (character == '_') ||
 **Possible fix.** Allow `-` in names, and give a warning for other characters.
 
 **Effect of the fix.** These textures would be replaced. Entries in add-ons whose names contain a hyphen would get another name, so references to them without the hyphen would stop working.
+
+## 11. The last name in Boom's `ANIMATED` lump is not cut off
+
+**What happens.** Each record of the lump has two names with space for nine bytes: eight characters and a zero. If the ninth byte of the last name is not zero, it becomes part of the name. The first name is cut off after eight characters as intended.
+
+Correct lumps always have the zero, so this only affects damaged ones. Such an animation has a last name which no lump can have.
+
+**Cause.** `DDF_ParseANIMATED` in `cpp/ddf/anim.cc` has the two variables swapped. `last[8]` is set to zero before `last` is filled:
+
+```cpp
+// make sure names are NUL-terminated
+memcpy(first, data+10, 9);  last[8] = 0;
+memcpy( last, data+ 1, 9); first[8] = 0;
+```
+
+`last` then has no zero at the end, so the debug message below it can also read past the end of the variable. `DDF_ParseSWITCHES` does this correctly.
+
+**In Rust.** `crates/edge-boom` returns the same names on purpose, without reading too far. The test `only_the_last_name_of_an_animation_can_have_nine_characters` records it.
+
+**Possible fix.** Cut both names off after eight characters.
+
+**Effect of the fix.** None for correct lumps.

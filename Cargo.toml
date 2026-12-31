@@ -1,7 +1,7 @@
 [workspace]
-members = ["crates/edge-core", "crates/edge-ddf", "crates/edge-lump", "crates/edge-parse", "crates/edge-rts"]
+members = ["crates/edge-boom", "crates/edge-core", "crates/edge-ddf", "crates/edge-lump", "crates/edge-parse", "crates/edge-rts"]
 # plain `cargo build` and `cargo test` include every crate
-default-members = [".", "crates/edge-core", "crates/edge-ddf", "crates/edge-lump", "crates/edge-parse", "crates/edge-rts"]
+default-members = [".", "crates/edge-boom", "crates/edge-core", "crates/edge-ddf", "crates/edge-lump", "crates/edge-parse", "crates/edge-rts"]
 
 [package]
 name = "edge"

@@ -8,7 +8,7 @@ one module at a time, without changing the gameplay.
 | Path | Contents |
 |---|---|
 | `src/` | Rust code |
-| `crates/` | Rust crates for single topics: `edge-core` has the models of the game, `edge-lump` finds and reads lumps, `edge-ddf` parses definitions and turns them into models, `edge-rts` parses scripts, and `edge-parse` has what these two parsers share |
+| `crates/` | Rust crates for single topics: `edge-core` has the models of the game, `edge-boom` adds the definitions in Boom's lumps to them, `edge-lump` finds and reads lumps, `edge-ddf` parses definitions and turns them into models, `edge-rts` parses scripts, and `edge-parse` has what these two parsers share |
 | `tests/` | Unit tests, named after the file in `src/` they test, and comparisons with the original C++ |
 | `cpp/` | The remaining C++ code |
 | `build.rs` | Compiles `cpp/` and creates `edge.wad` and `edgeds.wad` |
