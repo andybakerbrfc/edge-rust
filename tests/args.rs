@@ -108,6 +108,6 @@ fn response_files() {
 fn description_pairs_options_with_values() {
     assert_eq!(
         args(&["-warp", "MAP01", "-fast"]).M_DebugDumpArgs(),
-        ["  edge \n", "  -warp MAP01\n", "  -fast \n"]
+        ["  edge ", "  -warp MAP01", "  -fast "]
     );
 }

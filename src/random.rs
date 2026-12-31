@@ -1,4 +1,5 @@
-//! Pseudo-random numbers from a lookup table (was `m_random.cc`).
+//! EDGE Random LUT: pseudo-random numbers from a lookup table (was
+//! `m_random.cc`).
 //!
 //! Based on the DOOM source code, Copyright (C) 1993-1996 id Software, Inc.
 //! Copyright (C) 1999-2009 The EDGE Team.  GPL version 2 or later.
@@ -51,13 +52,21 @@ impl Random {
         }
     }
 
-    /// Next value of the misc sequence.
+    /// Returns a number from 0 to 255.
+    ///
+    /// -AJA- Note: this function should be called for all random values
+    /// that do not interfere with demo/netgame synchronisation (for example,
+    /// selection of a random sound).
     pub fn M_Random(&mut self) -> u8 {
         self.m_index = self.m_index.wrapping_add(1);
         rndtable[usize::from(self.m_index)]
     }
 
-    /// Next value of the play sequence.
+    /// Returns a number from 0 to 255.
+    ///
+    /// -AJA- Note: that this function should be called for all random values
+    /// values that determine demo/netgame synchronisation (for example,
+    /// which way a monster should travel).
     pub fn P_Random(&mut self) -> u8 {
         self.p_index = self.p_index.wrapping_add(self.p_step);
         if self.p_index == 0 {
@@ -66,8 +75,12 @@ impl Random {
         rndtable[usize::from(self.p_index)]
     }
 
-    /// A value from -255 to 255, where values near zero are more likely.
-    /// Uses two values of the play sequence.
+    /// Returns a number between -255 and 255, but skewed so that values near
+    /// zero have a higher probability.  Replaces "P_Random()-P_Random()" in
+    /// the code, which as Lee Killough points out can produce different
+    /// results depending upon the order of evaluation.
+    ///
+    /// -AJA- Note: same usage rules as P_Random.
     pub fn P_RandomNegPos(&mut self) -> i32 {
         let first = i32::from(self.P_Random());
         let second = i32::from(self.P_Random());
@@ -96,6 +109,8 @@ impl Random {
         }
     }
 
+    /// These two routines are used for savegames.
+    ///
     /// State of the play sequence, in the form stored in savegames.
     pub fn P_ReadRandomState(&self) -> i32 {
         i32::from(self.p_index) | (i32::from(self.p_step) << 8)

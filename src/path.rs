@@ -5,10 +5,13 @@
 
 #![allow(non_snake_case)]
 
+/// On Windows the C++ code also accepts ':' (Kester added ':').
 pub fn PATH_IsDirSep(c: u8) -> bool {
     c == b'/' || c == b'\\'
 }
 
+/// On Windows the C++ code checks for "Drive letter, colon and slash" and for
+/// a "share name" (`\\server`) instead.
 pub fn PATH_IsAbsolute(path: &[u8]) -> bool {
     path.first().is_some_and(|&c| PATH_IsDirSep(c))
 }
@@ -16,6 +19,7 @@ pub fn PATH_IsAbsolute(path: &[u8]) -> bool {
 /// Everything before the last separator.  Empty if there is no separator, or
 /// if it is the first character.
 pub fn PATH_GetDir(path: &[u8]) -> &[u8] {
+    // back up until a slash or the start
     match path.iter().rposition(|&c| PATH_IsDirSep(c)) {
         Some(pos) => &path[..pos],
         None => b"",
@@ -33,7 +37,8 @@ pub fn PATH_GetExtension(path: &[u8]) -> &[u8] {
 
 /// The file name without directory and extension.
 pub fn PATH_GetBasename(path: &[u8]) -> &[u8] {
-    // a separator which is the first character counts as part of the name
+    // back up until a slash or the start
+    // (a separator which is the first character counts as part of the name)
     let start = match path.iter().rposition(|&c| PATH_IsDirSep(c)) {
         None | Some(0) => 0,
         Some(pos) => pos + 1,
@@ -43,7 +48,10 @@ pub fn PATH_GetBasename(path: &[u8]) -> &[u8] {
 }
 
 fn extension_dot(path: &[u8]) -> Option<usize> {
+    // back up until a dot
     let pos = path.iter().rposition(|&c| c == b'.' || PATH_IsDirSep(c))?;
+    // handle filenames that being with a dot
+    // (un*x style hidden files)
     let hidden = pos == 0 || PATH_IsDirSep(path[pos - 1]);
     (path[pos] == b'.' && !hidden).then_some(pos)
 }

@@ -16,6 +16,7 @@ A proposed architecture for the Rust code, not yet adopted, is described in [arc
 Settled:
 
 - **DeHackEd support has been removed** to simplify the conversion. Patches (`.deh`, `.bex` and `DEHACKED` lumps) are ignored.
+- **The last lump wins** when one WAD has several with the same name and kind. In C++ the winner depends on how the sort happens to run. See [step 2](#step-2-wad-and-resources).
 - **Windows and macOS** will be supported again. Their files stay until each has a working Rust replacement, see [Windows and macOS](#windows-and-macos).
 - **MUS and MIDI music** must keep working. **`rustysynth` is the preferred replacement for Timidity**, so `cpp/timidity/` is not ported. It plays SoundFont files (`.sf2`) instead of GUS patches, so existing `timidity.cfg` setups will stop working. The native Windows player is kept for the Windows version.
 - **Old savegames** need not load. The Rust version may use a new file format.
@@ -222,9 +223,10 @@ These use nothing from the engine and have small interfaces (5 functions and 1),
 
 `src/wad/`: `w_wad.cc` first, then `w_flat.cc`, `w_texture.cc`, `w_sprite.cc`, `w_model.cc`.
 
-- Start with reading, the directory and the cache. Port the needed parts of EPI along the way: files, directory listing, `math_md5`, `math_crc`, `path`. Use `std` for files and the crates `md-5` and `crc32fast` if their results match.
+- **Started:** `crates/edge-lump/` reads WADs and lumps, finds lumps by name, and knows the sprites, flats, animated flats, patches, textures, palettes and levels of each WAD. It also finds the `.gwa` file with the GL nodes of a WAD, or has it built. The engine does not use it yet. Still missing: the cache, planned in [lump-cache.md](lump-cache.md), and the C interface.
+- Start with reading, the directory and the cache. Port the needed parts of EPI along the way: files, directory listing, `math_md5`, `math_crc`, `path`. Use `std` for files and the crates `md5` (its results match) and `crc32fast` if its results match.
 - `W_CacheLumpNum` hands out pointers that C++ keeps until `W_DoneWithLump`. Each lump must therefore stay at a fixed address (`Box<[u8]>`) with a user count. Rust callers get `Arc<[u8]>` or a guard object instead.
-- Later files override earlier ones. Two lumps with the same name, file and kind compare as equal in `SortLumps`, so their order depends on the `QSORT` macro. Port the macro as it is instead of using `sort_by`.
+- Later files override earlier ones. Two lumps with the same name, file and kind compare as equal in `SortLumps`, so their order depends on the `QSORT` macro and on all other loaded files. `edge-lump` always takes the last one instead. In the main WADs of Doom, Doom II, TNT and Plutonia and the Master Levels, such lumps have the same contents, except the parts of maps, which are never found by name. For the same reason, sprites of the same name are listed with the last one first: `InstallSpriteLump` uses the first one it gets.
 - `W_OpenLump` returns an `epi::file_c *`. Keep a C++ class derived from it until its last user is ported.
 - WAD files are untrusted input. Check every offset and count, which the C++ code does not always do.
 

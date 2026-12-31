@@ -18,8 +18,7 @@ use crate::c_text::{is_space, show, to_c};
 pub struct Args {
     // The C++ code keeps pointers to these, so they are never freed.
     myargv: Vec<&'static CStr>,
-    /// The response files being read, to stop them including each other
-    /// forever.
+    /// this one is here to avoid infinite recursion of param files.
     added_parms: Vec<Vec<u8>>,
 }
 
@@ -31,6 +30,8 @@ impl Args {
         }
     }
 
+    /// Initialises the CheckParm system. Only called once, by main().
+    ///
     /// `defaults` is a response file whose contents go before all the other
     /// arguments.  An argument like `@file` is replaced by the contents of
     /// that file.
@@ -40,17 +41,21 @@ impl Args {
     ) -> Result<Self, String> {
         let mut args = Self::empty();
         if let Some((program, rest)) = program_args.split_first() {
+            // argv[0] should always be placed before the response file.
             args.AddArgument(program, 0)?;
             if let Some(file) = defaults {
                 args.M_ApplyResponseFile(file, 1)?;
             }
+            // scan through the arguments
             for arg in rest {
+                // add all new arguments to the end of the arg list.
                 args.AddArgument(arg, args.M_GetArgCount())?;
             }
         }
         Ok(args)
     }
 
+    /// Returns the number of program arguments.
     pub fn M_GetArgCount(&self) -> usize {
         self.myargv.len()
     }
@@ -59,11 +64,20 @@ impl Args {
         self.myargv.is_empty()
     }
 
+    /// Returns the wished argument.
     pub fn M_GetArgument(&self, index: usize) -> Option<&'static CStr> {
         self.myargv.get(index).copied()
     }
 
-    /// Position of an option, looking only after position `prev`.
+    /// Checks for the given parameter in the program's command line arguments.
+    /// Starts at parameter prev+1, so this routine is useful if you want to
+    /// check for several equal parameters (pass the last parameter number as
+    /// prev).
+    ///
+    /// Returns the argument number (last+1 to argc-1)
+    /// or `None` if not present (0 in the C++ code).
+    ///
+    /// -ES- 2000/01/01 Written.
     pub fn M_CheckNextParm(&self, option: &str, prev: usize) -> Option<usize> {
         (prev + 1..self.M_GetArgCount()).find(|&i| {
             self.myargv[i]
@@ -72,7 +86,10 @@ impl Args {
         })
     }
 
-    /// Position of an option.  Never 0, which is the program itself.
+    /// Checks for the given parameter
+    /// in the program's command line arguments.
+    /// Returns the argument number (1 to argc-1)
+    /// or `None` if not present (0 in the C++ code).
     pub fn M_CheckParm(&self, option: &str) -> Option<usize> {
         self.M_CheckNextParm(option, 0)
     }
@@ -81,12 +98,16 @@ impl Args {
         self.M_CheckParm(option).is_some()
     }
 
-    /// The argument which follows an option.
+    /// Checks for the string in the command line, and returns the parameter after
+    /// if it exists. Useful for all those parameters that look something like
+    /// "-foo bar".
     pub fn M_GetParm(&self, option: &str) -> Option<&'static CStr> {
         self.M_GetArgument(self.M_CheckParm(option)? + 1)
     }
 
-    /// `Some(true)` if `-name` was given, `Some(false)` for `-noname`.
+    /// Returns true if parm (prefixed with `-') is
+    /// present, false if parm prefixed with `-no' is present,
+    /// otherwise `None`.
     pub fn M_CheckBooleanParm(&self, name: &str) -> Option<bool> {
         if self.has(&format!("-{name}")) {
             Some(true)
@@ -105,27 +126,35 @@ impl Args {
             .take_while(|arg| arg.first() != Some(&b'-'))
     }
 
+    /// Helper function that adds s to the argument list.
     fn AddArgument(&mut self, arg: &[u8], position: usize) -> Result<(), String> {
         if position > self.M_GetArgCount() {
             return Err(format!("Bad position for argument '{}'\n", show(arg)));
         }
         if let [b'@', file @ ..] = arg {
+            // add it as a response file
             return self.M_ApplyResponseFile(file, position);
         }
+        // move any parameters forward
         self.myargv
             .insert(position, Box::leak(to_c(arg).into_boxed_c_str()));
         Ok(())
     }
 
-    /// Inserts the arguments contained in a file.
+    /// Adds a response file
     pub fn M_ApplyResponseFile(&mut self, name: &[u8], position: usize) -> Result<(), String> {
+        // check if the file has already been added
         if self.added_parms.iter().any(|file| file == name) {
             return Ok(());
         }
         let text = std::fs::read(OsStr::from_bytes(name))
             .map_err(|_| format!("Couldn't open \"{}\" for reading!", show(name)))?;
 
+        // mark that this file has been added
         self.added_parms.push(name.to_vec());
+
+        // add arguments from the given file
+        //
         // As in the C++ code, the position moves by one for each entry, even
         // if that entry is a response file which adds several arguments.
         let mut chars = text.iter().copied().peekable();
@@ -134,6 +163,7 @@ impl Args {
             self.AddArgument(&arg, position)?;
             position += 1;
         }
+        // unlink from list
         self.added_parms.pop();
         Ok(())
     }
@@ -150,7 +180,7 @@ impl Args {
                 .filter(|next| i > 0 && next.to_bytes().first() != Some(&b'-'));
             i += if value.is_some() { 2 } else { 1 };
             let value = value.map(|v| show(v.to_bytes())).unwrap_or_default();
-            lines.push(format!("  {name} {value}\n"));
+            lines.push(format!("  {name} {value}"));
         }
         lines
     }
@@ -158,7 +188,11 @@ impl Args {
 
 /// The next word of a response file, or `None` at its end.  Words end at a
 /// space, except inside double quotes.
+///
+/// -AJA- 2004/08/30: added this routine, in order to handle
+/// filenames with spaces (which must be double-quoted).
 fn ParseOneFilename(chars: &mut Peekable<impl Iterator<Item = u8>>) -> Option<Vec<u8>> {
+    // skip whitespace
     while chars.next_if(|&c| is_space(c)).is_some() {}
     chars.peek()?;
 

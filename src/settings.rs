@@ -8,10 +8,17 @@ use crate::args::Args;
 use crate::c_text::atoi;
 
 /// Gameplay options.  Same layout as `gameflags_t` in cpp/src/dm_defs.h.
+///
+/// -KM- 1998/12/16 These flags are the users prefs and are copied to
+///   gameflags when a new level is started.
+/// -AJA- 2000/02/02: Removed initialisation (done in code using
+///       `default_gameflags').
 #[repr(C)]
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct gameflags_t {
+    /// checkparm of -nomonsters
     pub nomonsters: bool,
+    /// checkparm of -fast
     pub fastparm: bool,
     pub respawn: bool,
     pub res_respawn: bool,
@@ -45,6 +52,8 @@ pub struct bridge_settings_t {
     pub SCREENHEIGHT: c_int,
     pub SCREENBITS: c_int,
     pub sprite_kludge: c_int,
+    /// -ES- 2000/02/13 Takes screenshot every screenshot_rate tics.
+    /// Must be used in conjunction with singletics.
     pub screenshot_rate: c_int,
     pub use_dlights: c_int,
     /// Values for console variables, or -1 to leave them alone.
@@ -57,7 +66,8 @@ pub struct bridge_settings_t {
     pub nosound: bool,
     pub nomusic: bool,
     pub nocdmusic: bool,
-    /// Run exactly one game tic per frame, ignoring the clock.
+    /// debug flag to cancel adaptiveness: runs exactly one game tic per
+    /// frame, ignoring the clock
     pub singletics: bool,
     pub autoquickload: bool,
 }
@@ -67,10 +77,13 @@ const _: () = assert!(size_of::<gameflags_t>() == 32 && size_of::<bridge_setting
 
 impl bridge_settings_t {
     /// Changes whatever the command line asks for.
+    ///
+    /// -ACB- 1999/09/20 Created. Sets Global Stuff.
     pub fn SetGlobalVars(&mut self, args: &Args) {
         let number = |option| args.M_GetParm(option).map(|v| atoi(v.to_bytes()));
         let number_at = |index| args.M_GetArgument(index).map(|v| atoi(v.to_bytes()));
 
+        // Screen Resolution Check...
         if let Some(width) = number("-width") {
             self.SCREENWIDTH = width;
         }
@@ -83,12 +96,15 @@ impl bridge_settings_t {
             self.SCREENWIDTH = width;
             self.SCREENHEIGHT = height;
         }
+        // Bits per pixel check....
         if let Some(bits) = number("-bpp") {
-            // small values are a number of bytes
+            // backwards compat: small values are a number of bytes
             self.SCREENBITS = if bits <= 4 { bits.wrapping_mul(8) } else { bits };
         }
+        // restrict depth to allowable values
         self.SCREENBITS = self.SCREENBITS.clamp(15, 32);
 
+        // sprite kludge (TrueBSP)
         if let Some(pos) = args.M_CheckParm("-spritekludge") {
             self.sprite_kludge = match number_at(pos + 1).unwrap_or(self.sprite_kludge) {
                 0 => 1,
@@ -103,6 +119,8 @@ impl bridge_settings_t {
             self.singletics = true;
         }
 
+        // -AJA- 1999/10/18: Reworked these with M_CheckBooleanParm
+        //
         // The last column is the value which "-name" gives; "-noname" gives
         // the opposite.
         let flags = &mut self.global_flags;
@@ -158,6 +176,7 @@ impl bridge_settings_t {
             }
         }
 
+        // check for strict and no-warning options
         if let Some(on) = args.M_CheckBooleanParm("strict") {
             self.ddf_strict = on.into();
         }
@@ -197,6 +216,8 @@ impl FirstAction {
     pub fn from_args(args: &Args) -> Result<Self, String> {
         let number = |option| args.M_GetParm(option).map(|v| atoi(v.to_bytes()));
 
+        // do demos and loadgames first, as they contain all of the
+        // necessary state already (in the demo file / savegame).
         if ["-playdemo", "-timedemo", "-record"]
             .iter()
             .any(|option| args.has(option))
@@ -207,12 +228,14 @@ impl FirstAction {
             return Ok(Self::LoadGame(slot));
         }
 
+        // get skill / episode / map from parms
         let map = args.M_GetParm("-warp").map(|v| v.to_bytes().to_vec());
         let skill = number("-skill");
         if map.is_none() && skill.is_none() {
             return Ok(Self::ShowTitle);
         }
 
+        // deathmatch check...
         let deathmatch = if let Some(position) = args.M_CheckParm("-deathmatch") {
             args.M_GetArgument(position + 1)
                 .map_or(1, |v| atoi(v.to_bytes()).max(1))
@@ -221,7 +244,9 @@ impl FirstAction {
         } else {
             0
         };
+        // start the appropriate game based on parms
         Ok(Self::NewGame {
+            // -KM- 1999/01/29 Use correct skill: 1 is easiest, not 0
             skill: skill.map_or(2, |skill| skill.wrapping_sub(1)),
             deathmatch,
             map: map

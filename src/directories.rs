@@ -25,7 +25,10 @@ pub struct Directories {
     pub cfgfile: Vec<u8>,
 }
 
-/// Finds the directories, and creates those which are missing.
+/// Detects which directories to search for DDFs, WADs and other files in.
+/// Creates those which are missing.
+///
+/// -ES- 2000/01/01 Written.
 ///
 /// `user_home` is the HOME environment variable.  If the game directory
 /// contains a file called "parms" then its contents are added to `args`.
@@ -33,26 +36,31 @@ pub fn InitDirectories(args: &mut Args, user_home: Option<&[u8]>) -> Result<Dire
     let option = |args: &Args, name| args.M_GetParm(name).map(|v| v.to_bytes().to_vec());
 
     let mut home_dir = option(args, "-home").unwrap_or_default();
+    // Get the Home Directory from environment if set
     if home_dir.is_empty()
         && let Some(user_home) = user_home
     {
         home_dir = path::PATH_Join(user_home, b".edge");
         if !FS_IsDir(&home_dir) {
             FS_MakeDir(&home_dir);
+
+            // Check whether the directory was created
             if !FS_IsDir(&home_dir) {
                 home_dir.clear();
             }
         }
     }
     if home_dir.is_empty() {
-        home_dir = b".".to_vec();
+        home_dir = b".".to_vec(); // Default to current directory
     }
 
+    // Get the Game Directory from parameter.
     let game_dir = option(args, "-game").unwrap_or_else(|| b".".to_vec());
 
+    // add parameter file "gamedir/parms" if it exists.
     let parms = path::PATH_Join(&game_dir, b"parms");
     if FS_Access(&parms) {
-        // straight after the -game option and its value
+        // Insert it right after the game parameter
         let position = args.M_CheckParm("-game").unwrap_or(0) + 2;
         args.M_ApplyResponseFile(&parms, position)?;
     }
@@ -62,9 +70,13 @@ pub fn InitDirectories(args: &mut Args, user_home: Option<&[u8]>) -> Result<Dire
     let config = option(args, "-config").unwrap_or_else(|| b"edge.cfg".to_vec());
 
     let result = Directories {
+        // config file
         cfgfile: path::PATH_Join(&home_dir, &config),
+        // cache directory
         cache_dir: path::PATH_Join(&home_dir, b"cache"),
+        // savegame directory
         save_dir: path::PATH_Join(&home_dir, b"savegame"),
+        // screenshot directory
         shot_dir: path::PATH_Join(&home_dir, b"screenshot"),
         home_dir,
         game_dir,

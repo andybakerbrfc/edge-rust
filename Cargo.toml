@@ -1,3 +1,8 @@
+[workspace]
+members = ["crates/edge-lump"]
+# plain `cargo build` and `cargo test` include every crate
+default-members = [".", "crates/edge-lump"]
+
 [package]
 name = "edge"
 version = "1.35.0"
@@ -19,6 +24,9 @@ path = "src/main.rs"
 # would collide with the library of the same name
 test = false
 doc = false
+
+[dependencies]
+log = "0.4.35"
 
 [build-dependencies]
 cc = { version = "1", features = ["parallel"] }

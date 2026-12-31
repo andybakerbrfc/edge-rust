@@ -10,6 +10,7 @@ pub mod c_text;
 pub mod directories;
 pub mod engine;
 pub mod game_files;
+mod logger;
 pub mod path;
 pub mod random;
 pub mod settings;

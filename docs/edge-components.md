@@ -14,7 +14,7 @@ The C++ part has 376 source files, 155,795 lines and 546 named types. *Globals* 
 
 | | Component | Files | Lines | Globals | Interface |
 |---:|---|---:|---:|---:|---:|
-| 1 | [Rust host](#1-rust-host) | 11 | 1,496 | | |
+| 1 | [Rust host](#1-rust-host) | 12 | 1,730 | | |
 | 2 | [Engine core](#2-engine-core) | 21 | 4,017 | 40 | 43 |
 | 3 | [Platform layer](#3-platform-layer) | 11 | 2,398 | 23 | 25 |
 | 4 | [Console](#4-console) | 7 | 2,702 | 31 | 23 |
@@ -303,17 +303,18 @@ Startup, command line, main loop and random numbers. Everything here is already 
 
 | File | Lines | Contents |
 |---|---:|---|
-| `src/main.rs` | 5 | Program entry |
-| `src/lib.rs` | 15 | Module list |
-| `src/engine.rs` | 271 | Startup sequence, main loop, state recorder. Exports `E_EngineShutdown`, `I_PureRandom` |
-| `src/bridge.rs` | 184 | Declares and wraps the C++ functions of `cpp/src/e_bridge.cc` |
-| `src/args.rs` | 245 | Command line and response files. Exports `M_CheckParm`, `M_GetParm`, `M_CheckBooleanParm`, `M_GetArgument`, `M_GetArgCount` |
-| `src/settings.rs` | 233 | Applies options to the settings, decides what to start |
-| `src/directories.rs` | 97 | Finds the home, game, cache and save directories |
-| `src/game_files.rs` | 178 | Finds the IWAD, `edge.wad` and `edgeds.wad`, lists the files to load |
-| `src/path.rs` | 62 | Path functions on bytes |
+| `src/main.rs` | 14 | Program entry |
+| `src/lib.rs` | 16 | Module list |
+| `src/engine.rs` | 307 | Startup sequence, main loop, state recorder. Exports `E_EngineShutdown`, `I_PureRandom` |
+| `src/bridge.rs` | 185 | Declares and wraps the C++ functions of `cpp/src/e_bridge.cc` |
+| `src/args.rs` | 279 | Command line and response files. Exports `M_CheckParm`, `M_GetParm`, `M_CheckBooleanParm`, `M_GetArgument`, `M_GetArgCount` |
+| `src/settings.rs` | 258 | Applies options to the settings, decides what to start |
+| `src/directories.rs` | 109 | Finds the home, game, cache and save directories |
+| `src/game_files.rs` | 214 | Finds the IWAD, `edge.wad` and `edgeds.wad`, lists the files to load |
+| `src/path.rs` | 70 | Path functions on bytes |
 | `src/c_text.rs` | 48 | `atoi` and C strings |
-| `src/random.rs` | 158 | Random numbers. Exports `M_Random`, `P_Random` and related functions |
+| `src/logger.rs` | 57 | Backend of the `log` crate: sends messages to the console and the log files |
+| `src/random.rs` | 173 | Random numbers. Exports `M_Random`, `P_Random` and related functions |
 | `tests/args.rs`, `c_text.rs`, `directories.rs`, `game_files.rs`, `path.rs`, `random.rs`, `settings.rs` | | Unit tests for the files of the same name in `src/` |
 | `tests/common/mod.rs` | | Helpers for the unit tests |
 | `tests/gameplay.rs`, `tests/gameplay/*.txt` | | Compares 2,100 tics on each of four maps with recorded checksums |
@@ -324,15 +325,15 @@ Startup, command line, main loop and random numbers. Everything here is already 
 | Type | Declared at | Purpose | Fields |
 |---|---|---|---|
 | `Args` | `src/args.rs:18` | Command line, including response files | `myargv`, `added_parms` |
-| `bridge_settings_t` | `src/settings.rs:42` | Settings that are still C++ globals; same layout as in `cpp/src/e_bridge.cc` | `global_flags`, `SCREENWIDTH`, `SCREENHEIGHT`, `SCREENBITS`, `sprite_kludge`, `screenshot_rate`, `use_dlights`, `g_aggression`, `ddf_strict`, `ddf_lax`, `ddf_quiet`, `FULLSCREEN`, `rotatemap`, `nosound`, `nomusic`, `nocdmusic`, `singletics`, `autoquickload` |
-| `gameflags_t` | `src/settings.rs:13` | Gameplay options; same layout as in `cpp/src/dm_defs.h` | `nomonsters`, `fastparm`, `respawn`, `res_respawn`, `itemrespawn`, `true3dgameplay`, `menu_grav`, `more_blood`, ... (22 in all) |
-| `FirstAction` | `src/settings.rs:183` | What to do after startup (enum) | `ShowTitle`, `LoadGame`, `NewGame` |
+| `bridge_settings_t` | `src/settings.rs:49` | Settings that are still C++ globals; same layout as in `cpp/src/e_bridge.cc` | `global_flags`, `SCREENWIDTH`, `SCREENHEIGHT`, `SCREENBITS`, `sprite_kludge`, `screenshot_rate`, `use_dlights`, `g_aggression`, `ddf_strict`, `ddf_lax`, `ddf_quiet`, `FULLSCREEN`, `rotatemap`, `nosound`, `nomusic`, `nocdmusic`, `singletics`, `autoquickload` |
+| `gameflags_t` | `src/settings.rs:18` | Gameplay options; same layout as in `cpp/src/dm_defs.h` | `nomonsters`, `fastparm`, `respawn`, `res_respawn`, `itemrespawn`, `true3dgameplay`, `menu_grav`, `more_blood`, ... (22 in all) |
+| `FirstAction` | `src/settings.rs:202` | What to do after startup (enum) | `ShowTitle`, `LoadGame`, `NewGame` |
 | `Directories` | `src/directories.rs:14` | Directories in use | `home_dir`, `game_dir`, `ddf_dir`, `cache_dir`, `save_dir`, `shot_dir`, `cfgfile` |
 | `filekind_e` | `src/game_files.rs:13` | Kind of data file (enum); same values as in `cpp/src/w_wad.h` | `FLKIND_IWad`, `FLKIND_PWad`, `FLKIND_EWad`, `FLKIND_DWad`, `FLKIND_Lump`, `FLKIND_DDF`, `FLKIND_RTS` |
-| `raw_filename_c` | `src/game_files.rs:27` | File to load | `filename`, `kind` |
-| `MainWads` | `src/game_files.rs:44` | The WADs loaded first | `iwad`, `edge_wad`, `definitions_wad` |
-| `Random` | `src/random.rs:37` | Two independent random sequences | `m_index`, `p_index`, `p_step` |
-| `StateRecorder` | `src/engine.rs:210` | Writes the checksum of each tic | `file`, `remaining` |
+| `raw_filename_c` | `src/game_files.rs:32` | File to load | `filename`, `kind` |
+| `MainWads` | `src/game_files.rs:49` | The WADs loaded first | `iwad`, `edge_wad`, `definitions_wad` |
+| `Random` | `src/random.rs:38` | Two independent random sequences | `m_index`, `p_index`, `p_step` |
+| `StateRecorder` | `src/engine.rs:246` | Writes the checksum of each tic | `file`, `remaining` |
 
 ## 2. Engine core
 

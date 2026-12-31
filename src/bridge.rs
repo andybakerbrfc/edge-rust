@@ -117,13 +117,14 @@ pub fn I_Error(message: &str) -> ! {
     unsafe { bridge_error(message.as_ptr()) }
 }
 
-/// Prints to the console and the log file.
+/// Prints to the console and the log file.  Only for the logger: other code
+/// uses the `log` macros.
 pub fn I_Printf(message: &str) {
     let message = to_c(message.as_bytes());
     unsafe { bridge_print(message.as_ptr()) }
 }
 
-/// Prints to the debug file.
+/// Prints to the debug file.  Only for the logger, too.
 pub fn I_Debugf(message: &str) {
     let message = to_c(message.as_bytes());
     unsafe { bridge_debug(message.as_ptr()) }

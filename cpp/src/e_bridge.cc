@@ -282,9 +282,13 @@ void bridge_early_init(bool allow_core_dump)
 		I_SetupSignalHandlers(allow_core_dump);
 		I_CheckAlreadyRunning();
 
+		// Start the EPI Interface 
 		epi::Init();
+
+		// Start memory allocation system at the very start (SCHEDULED FOR REMOVAL)
 		Z_Init();
 
+		// -AJA- 2000/02/02: initialise global gameflags to defaults
 		global_flags = default_gameflags;
 	});
 }
@@ -332,6 +336,15 @@ void bridge_open_log_files(bool want_log)
 				I_Error("[E_Startup] Unable to create log file\n");
 		}
 
+		//
+		// -ACB- 1998/09/06 Only used for debugging.
+		//                  Moved here to setup debug file for DDF Parsing...
+		//
+		// -ES- 1999/08/01 Debugfiles can now be used without -DDEVELOPERS, and
+		//                 then logs all the CON_Printfs, I_Printfs and I_Errors.
+		//
+		// -ACB- 1999/10/02 Don't print to console, since we don't have a console yet.
+		//
 		debugfile = fopen(debug_fn.c_str(), "w");
 
 		if (!debugfile)
@@ -357,6 +370,7 @@ void bridge_show_banner(void)
 		I_Debugf("[Log file created at %s]\n\n", timebuf);
 		I_Debugf("[Debug file created at %s]\n\n", timebuf);
 
+		// 23-6-98 KM Changed to hex to allow versions such as 0.65a etc
 		I_Printf("EDGE v" EDGEVERSTR " compiled on " __DATE__ " at " __TIME__ "\n");
 		I_Printf("EDGE homepage is at http://edge.sourceforge.net/\n");
 		I_Printf("EDGE is based on DOOM by id Software http://www.idsoftware.com/\n");
@@ -443,6 +457,7 @@ void bridge_startup_complete(void)
 	});
 }
 
+// Kill the epi interface
 BRIDGE(bridge_shutdown, epi::Shutdown())
 
 void bridge_global_progress(int step, int size, int total)

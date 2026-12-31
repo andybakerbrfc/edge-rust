@@ -25,6 +25,15 @@ name = "edge"
 version = "1.35.0"
 dependencies = [
  "cc",
+ "log",
+]
+
+[[package]]
+name = "edge-lump"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "md5",
 ]
 
 [[package]]
@@ -59,6 +68,18 @@ name = "libc"
 version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
+
+[[package]]
+name = "log"
+version = "0.4.35"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "md5"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7ebb8d8732c6a6df3d8f032a82911cfc747e00efb95cc46e8d0acd5b5b88570c"
 
 [[package]]
 name = "r-efi"

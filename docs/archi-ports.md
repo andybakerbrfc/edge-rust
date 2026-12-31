@@ -3,6 +3,9 @@
 How the architecture of the C# project **codecrew** could be used for EDGE in Rust.
 
 This is a study. Nothing here is a rule until it is agreed and moved to [coding-standards.md](coding-standards.md).
+
+**Decided since:** there is one crate for each topic, starting with `edge-lump`, instead of the ten crates for the layers below. The layers are modules in each crate: `port`, `adapter`, `service` and `domain`. See [Crates](coding-standards.md#crates). The rest of this document still describes the ten crates.
+
 The order of the port itself is in [rust-migration.md](rust-migration.md).
 
 ## Summary
@@ -12,7 +15,7 @@ The order of the port itself is in [rust-migration.md](rust-migration.md).
 - **EDGE needs two things codecrew does not:** a crate for the C++ code, and a way for C++ to call back into Rust.
 - **Ports go around the simulation, not through it.** One game tic is one command. Monsters, movement and collisions are ordinary functions on a `World`.
 - **Code that shares memory with C++ cannot be in the domain yet.** It lives beside the C++ until its raw pointers are gone.
-- **Recommendation:** adopt the structure before step 1 of the migration, while there are only eleven Rust source files to move.
+- **Recommendation:** adopt the structure before step 1 of the migration, while there are only twelve Rust source files to move.
 
 The Rust in this document comes from a small prototype which was compiled, linked with C++ in both directions and tested. It is not part of this repository.
 
@@ -58,7 +61,7 @@ Four rules give the style its character:
 | `ServiceCollectionExtensions` in each project | One function in the composition crate | |
 | Mediator | A `Handler<R>` trait and `Application::send` | About 30 lines, no package |
 | `ToDomain()` extension method | `impl From<Dto> for DomainType` or `TryFrom` | |
-| `ILogger<T>` | The `log` crate | Not a port, as in codecrew |
+| `ILogger<T>` | The `log` crate, with a backend for EDGE | Not a port, as in codecrew. See [coding-standards.md](coding-standards.md#logging) |
 | NSubstitute | Small hand-written fakes | See [Tests](#tests) |
 | ArchUnitNET | `Cargo.toml`, lints and one test | See [Enforcing the rules](#enforcing-the-rules) |
 
@@ -458,6 +461,7 @@ The gameplay tests stay as they are. They run the whole program and are the real
 | `src/game_files.rs`, `src/directories.rs` | Search rules to `edge-infrastructure`, disk access to `edge-adapters` |
 | `src/random.rs` | `Random` to `edge-domain`, its C functions to `edge-cpp-callbacks` |
 | `src/path.rs` | `edge-domain` |
+| `src/logger.rs` | `edge-adapters`, installed by `edge` |
 | `src/c_text.rs` | Split between the crates that need it |
 | `src/bridge.rs`, `build.rs` | `edge-engine`, with safe wrappers in `edge-adapters` |
 
@@ -494,9 +498,9 @@ The migration plan names directories such as `src/wad/` and `src/play/`. They wo
 | | Question | Recommendation |
 |---|---|---|
 | 1 | Adopt this structure? | Yes, before step 1 of the migration |
-| 2 | Ten crates, or modules in one crate? | Crates. With modules, only a test can enforce the rules |
+| 2 | Ten crates, or modules in one crate? | **Decided:** one crate for each topic, with the layers as modules. A test in each crate enforces the rules |
 | 3 | Keep the driving port layer when it only passes calls on? | Yes, as in codecrew. An exception would give handlers access to the driven ports |
-| 4 | Names without the `I` prefix? | Yes, the rest of the codecrew names stay |
+| 4 | Names without the `I` prefix? | **Decided:** yes. `Inbound` and `Outbound` stay, and driving ports are called services |
 | 5 | Hand-written fakes instead of a mocking library? | Yes |
 
 If agreed, the rules go into `docs/coding-standards.md`, so that agents follow them, and the paths in the migration plan are updated.

@@ -173,6 +173,7 @@ void HandleFocusLost(void)
 {
 	I_GrabCursor(false);
 
+	// Called when this application has lost focus (i.e. an ALT+TAB event)
 	E_ReleaseAllKeys();
 
 	// No longer active

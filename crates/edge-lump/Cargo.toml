@@ -1,0 +1,11 @@
+[package]
+name = "edge-lump"
+version = "0.1.0"
+edition = "2024"
+description = "Finds and reads lumps in WAD files"
+license = "GPL-2.0-or-later"
+publish = false
+
+[dependencies]
+log = "0.4.35"
+md5 = "0.8.1"
