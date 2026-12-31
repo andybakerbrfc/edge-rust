@@ -1,0 +1,55 @@
+//! Unit tests for `src/service/tokenising_def_service.rs`.
+
+use std::path::Path;
+
+use edge_core::domain::Definitions;
+use edge_ddf::domain::DefKind;
+use edge_ddf::service::DefService;
+use edge_parse::domain::Strictness;
+
+use crate::common::{FakeDefinitions, apply, service, source};
+
+#[test]
+fn all_texts_are_loaded_in_their_order() {
+    let texts = vec![source("A", b"<THINGS>[A]"), source("B", b"<THINGS>\n#CLEARALL\n[B]")];
+    let service = service(FakeDefinitions(DefKind::Things, texts), Strictness::Strict);
+    let files = service.load(DefKind::Things).unwrap();
+    let files: Vec<_> = files.iter().map(|f| (f.clear_all, f.entries[0].name.as_str())).collect();
+    assert_eq!(files, [(false, "A"), (true, "B")]);
+    assert!(service.load(DefKind::Lines).unwrap().is_empty());
+}
+
+#[test]
+fn the_standard_definitions_have_no_mistakes() {
+    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/doom");
+    let service = service(FakeDefinitions(DefKind::Things, Vec::new()), Strictness::Strict);
+    for kind in DefKind::ALL {
+        let text = std::fs::read(directory.join(kind.file_name())).unwrap();
+        assert_eq!(DefKind::detect(&text).unwrap(), kind);
+        let file = service.parse(kind, &source(kind.file_name(), &text)).unwrap();
+        assert!(!file.entries.is_empty(), "{kind:?}");
+    }
+}
+
+#[test]
+fn the_standard_definitions_become_models() {
+    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/doom");
+    let service = service(FakeDefinitions(DefKind::Things, Vec::new()), Strictness::Strict);
+    let mut definitions = Definitions::default();
+    for kind in [DefKind::Animations, DefKind::Switches, DefKind::Playlists] {
+        let text = std::fs::read(directory.join(kind.file_name())).unwrap();
+        let file = service.parse(kind, &source(kind.file_name(), &text)).unwrap();
+        service.apply(&file, &mut definitions).unwrap();
+    }
+    // the same numbers as in the C++ version
+    assert_eq!(definitions.animations.len(), 23);
+    assert_eq!(definitions.switches.len(), 40);
+    assert_eq!(definitions.playlist.len(), 66);
+}
+
+#[test]
+fn kinds_without_models_are_an_error() {
+    let mut definitions = Definitions::default();
+    let error = apply(DefKind::Things, "[A]", Strictness::Strict, &mut definitions).unwrap_err();
+    assert_eq!(error, "<THINGS> has no models yet");
+}

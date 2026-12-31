@@ -236,6 +236,10 @@ These use nothing from the engine and have small interfaces (5 functions and 1),
 
 `src/ddf/`, one module per file. Port `main.cc`, `states.cc` and `types.h` first, then the small ones (`anim`, `switch`, `playlist`, `sfx`, `font`, `style`, `colormap`, `image`, `language`, `game`, `level`), then `attack`, `weapon`, `sector`, `line`, `boom` and `thing`.
 
+- **Started:** `crates/edge-ddf/` parses the text of all 16 kinds of files with a lexer and a parser, following [this grammar](edge-ddf-bnf.md). The result is a structure with entries, fields and values. The engine does not use it yet. The typed definitions are in `crates/edge-core/`, which does not know DDF. `edge-ddf` turns the parsed text into them. This is done for 3 of the 16 kinds: animations, switches and playlists. Still missing: the other 13 kinds (with states and actions), an adapter which reads the lumps with `edge-lump`, and Boom's `ANIMATED` and `SWITCHES` lumps.
+- **References are names.** In C++, a switch points to its sounds, and an unknown sound gives a warning while reading. In `edge-core`, it has the names of the sounds. Looking them up, and the warning, must follow when sounds are ported.
+- **Parsing changes nothing.** The parser only returns its result, which is then used to change the definitions. In C++, both happen at the same time, to save memory on the computers of 1999.
+- **Order of errors.** `edge-ddf` reads a whole file before its fields are used. If a file has several mistakes, a mistake in the syntax is now reported before a wrong value further up.
 - **Data.** Rust parses the text and creates `#[repr(C)]` definitions which are never freed. The C++ lists, such as `mobjtypes`, stay as thin containers that Rust fills through the bridge, so C++ code that calls `Lookup` does not change. Replace the `std::vector` in `state_group_t` first.
 - **Field tables.** The C++ parsers write through byte offsets (`DDF_FIELD`). Use functions instead: `("SPEED", |t: &mut MobjType, v| t.speed = parse_float(v)?)`.
 - **Actions.** DDF needs 118 functions of the simulation by name. Give them C names, and declare them in one Rust table. Later, the table entries become an `enum Action`.
@@ -271,6 +275,8 @@ If a test fails, record the state checksum per object instead of per tic, and co
 
 `src/rts/`: `rad_pars.cc`, then `rad_act.cc`, then `rad_trig.cc`.
 
+- **Started:** `crates/edge-rts/` parses the text into a structure with maps, triggers and commands, following [this grammar](edge-rts-bnf.md). It checks the names, the place and the number of parameters of the commands. As in step 3, parsing changes nothing. `edge-rts` does not depend on `edge-ddf`: what both need, such as comparing names and reporting mistakes, is in `crates/edge-parse/`. The engine does not use it yet. Still missing: the meaning of the parameters, and an adapter which reads the lumps with `edge-lump`.
+- **Order of scripts.** `RadScriptService::load` returns scripts in the order of the files. In C++, triggers run in this order too, but `r_scripts` has the newest script first. This matters when a script is looked up by name and the name is used twice: the newest one is found.
 - The function pointer and `void *` in `rts_state_t` become one enum with the data of each action, for example `Action::MoveSector { tag, value, .. }`. The 27 `s_..._t` structures become its variants.
 - Savegames store the current state of a trigger as its position in the script. Give each state an index.
 - Tips and menus draw through the HUD, which is still C++ here.

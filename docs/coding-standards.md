@@ -87,10 +87,15 @@ Comments from the C/C++ code are part of the project's history and must not be l
    | `adapter` | Implementations of the ports | `…Adapter` | `WadArchiveAdapter` |
    | `service` | Driving ports: what other crates use, and their implementations | `…Service`. An implementation has a prefix which says how it works | `LumpService`, `IndexedLumpService` |
    | `domain` | Types used by the other modules | | `LumpName` |
+
+   A crate with nothing to read or write, such as `edge-parse`, has only a `domain`.
+
+   Models of the game, such as typed definitions, are in the `domain` of `edge-core`. It does not depend on other crates of the project, and does not know the file format they come from.
 3. **Each main type or trait has its own file,** named after it: `LumpService` is in `src/service/lump_service.rs`.
    - The file contains the type, all its `impl` blocks and its small private helpers. Do not put a type and its `impl` in different files: its private fields would have to be opened to the whole module.
    - Small types which belong together share a file, such as `LumpId`, `LumpInfo` and `LumpKind` in `lump_info.rs`.
    - The module file, such as `src/service.rs`, only lists the files and re-exports their public types with `pub use`. The path stays `edge_lump::service::LumpService`.
+   - Types for DDF start with `Def`, such as `DefFile` in `edge-ddf`. Types for RTS start with `RadScript`, such as `RadScriptFile` in `edge-rts`. `Ddf` and `Rts` are not used.
 4. **Services never use adapters,** only ports. Adapters never use services. `tests/architecture.rs` in each crate checks this.
 5. **Other crates use `service` and `domain`.** Only startup code uses `adapter`, to connect everything.
 

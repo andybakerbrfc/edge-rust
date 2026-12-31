@@ -29,11 +29,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "edge-core"
+version = "0.1.0"
+
+[[package]]
+name = "edge-ddf"
+version = "0.1.0"
+dependencies = [
+ "edge-core",
+ "edge-parse",
+ "log",
+]
+
+[[package]]
 name = "edge-lump"
 version = "0.1.0"
 dependencies = [
  "log",
  "md5",
+]
+
+[[package]]
+name = "edge-parse"
+version = "0.1.0"
+dependencies = [
+ "log",
+]
+
+[[package]]
+name = "edge-rts"
+version = "0.1.0"
+dependencies = [
+ "edge-parse",
+ "log",
 ]
 
 [[package]]

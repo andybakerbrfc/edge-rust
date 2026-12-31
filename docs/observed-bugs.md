@@ -11,6 +11,11 @@ They are **kept for now**, so that the Rust code can be compared with the C++ co
 | 3 | [Lump names with nine letters are accepted](#3-lump-names-with-nine-letters-are-accepted) | Mistakes in DDF files | Kept in C++, not in `edge-lump` |
 | 4 | [`PLAYPAL` is loaded twice](#4-playpal-is-loaded-twice) | Nothing yet, but the lump is never released | Kept, fix planned with the lump cache |
 | 5 | [The order of lumps with the same name is not defined](#5-the-order-of-lumps-with-the-same-name-is-not-defined) | WADs with duplicate lumps | Kept in C++, decided for `edge-lump` |
+| 6 | [`#VERSION` in DDF files is calculated wrongly](#6-version-in-ddf-files-is-calculated-wrongly) | DDF files with some version numbers | Kept |
+| 7 | [A backslash makes a DDF `#DEFINE` swallow the rest of the file](#7-a-backslash-makes-a-ddf-define-swallow-the-rest-of-the-file) | DDF files with such a `#DEFINE` | Kept |
+| 8 | [An RTS `#DEFINE` cannot be changed or forgotten](#8-an-rts-define-cannot-be-changed-or-forgotten) | Add-ons with several RTS scripts | Kept |
+| 9 | [`DAMAGE_MONSTERS` with a tag gives a warning](#9-damage_monsters-with-a-tag-gives-a-warning) | RTS scripts, mostly in strict mode | Kept |
+| 10 | [Hyphens in the names of DDF entries are ignored](#10-hyphens-in-the-names-of-ddf-entries-are-ignored) | Replaced textures of TNT and Plutonia | Kept |
 
 ## 1. `PNAMES` of the main WAD is not used
 
@@ -140,3 +145,104 @@ In the main WADs of Doom, Doom II, TNT and Plutonia and in the Master Levels, su
 **In Rust.** `edge-lump` always uses the last one in the WAD. This was decided on 2026-12-31. For sprites, the last one is listed first, because `InstallSpriteLump` uses the first one it gets. A level which appears twice is different: the first one counts, as in C++.
 
 **Possible fix.** Add the lump number as the last criterion in both sorts. This is not needed if `edge-lump` replaces the C++ code.
+
+## 6. `#VERSION` in DDF files is calculated wrongly
+
+**What happens.** A DDF file can say which version of EDGE it needs. Some old versions are refused, and some newer ones are accepted:
+
+| In the file | Calculated | Result in EDGE 1.35 |
+|---|---:|---|
+| `#VERSION 1.27` | 119 | Refused as illegal, but should be accepted |
+| `#VERSION 1.29` | 125 | Accepted |
+| `#VERSION 1.35` | 127 | Accepted |
+| `#VERSION 1.39` | 127 | Accepted, but should be refused as too new |
+
+**Cause.** `DDF_ParseVersion` in `cpp/ddf/main.cc` combines the digits with `|` instead of `+`:
+
+```cpp
+int ddf_version = ((str[0] - '0') * 100) |
+                  ((str[2] - '0') *  10) |
+			       (str[3] - '0');
+```
+
+The message for an illegal number has a second mistake: it prints the rest of the file, not only the number. In a long file, this overflows the buffer of 2,048 bytes in `DDF_Error`.
+
+**In Rust.** `crates/edge-ddf` calculates the same numbers on purpose. The test `versions_are_checked_like_in_the_cpp_code` records it. The message contains only the line. RTS scripts have their own check, which is correct.
+
+**Possible fix.** Use `+`.
+
+**Effect of the fix.** Files for 1.23 to 1.27 would load. Files for 1.36 to 1.39 would be refused.
+
+## 7. A backslash makes a DDF `#DEFINE` swallow the rest of the file
+
+**What happens.** A backslash at the end of a line should continue a `#DEFINE` on the next line. Instead, the value contains everything up to the end of the file. All definitions after it are missing, without a message.
+
+**Cause.** `DDF_MainReadFile` in `cpp/ddf/main.cc` remembers that it has seen a backslash, but never forgets it at the end of the line:
+
+```cpp
+if (*memfileptr == '\\')
+	line = true;
+if (*memfileptr == '\n' && !line)
+	break;
+```
+
+A backslash in the middle of the line has the same effect.
+
+**In Rust.** `crates/edge-ddf` does the same on purpose. The test `after_a_backslash_a_define_never_ends` records it.
+
+**Possible fix.** Set `line` to false after each line end. The backslash and the line end should then be removed from the value as well.
+
+## 8. An RTS `#DEFINE` cannot be changed or forgotten
+
+**What happens.**
+
+- A second `#DEFINE` for the same name has no effect. The first value stays, without a message.
+- The names stay defined for all RTS scripts which are loaded later. A name in one add-on can change the script of another one.
+
+DDF files behave differently: a second `#DEFINE` is an error, and all names are forgotten at the end of the file.
+
+**Cause.** `RAD_CollectParameters` in `cpp/src/rad_pars.cc` replaces names in every line, also in the `#DEFINE` itself. After `#DEFINE A 1`, the line `#DEFINE A 2` therefore defines the name `1`. The list `defines` is never cleared.
+
+**In Rust.** `crates/edge-rts` does the same on purpose. The tests `changing_a_define_has_no_effect` and `defines_are_kept_for_later_files` record it.
+
+**Possible fix.** Do not replace the name in a `#DEFINE`, and clear the list at the start of each script.
+
+**Effect of the fix.** An add-on which uses the names of another script on purpose would stop working.
+
+## 9. `DAMAGE_MONSTERS` with a tag gives a warning
+
+**What happens.** `DAMAGE_MONSTERS IMP 50 TAG=5` damages only monsters with this tag, as intended. But it also gives the warning "Too many parameters". In strict mode, this is an error, so the tag cannot be used.
+
+**Cause.** The table `radtrig_parsers` in `cpp/src/rad_pars.cc` allows only two parameters, although `RAD_ParseDamageMonsters` handles a third one:
+
+```cpp
+{2, "DAMAGE_MONSTERS", 3,3, RAD_ParseDamageMonsters},     // should be 3,4
+{2, "THING_EVENT", 3,4, RAD_ParseThingEvent},             // correct
+```
+
+The numbers include the command itself.
+
+**In Rust.** `crates/edge-rts` has the same table.
+
+**Possible fix.** Change the limit to 4.
+
+## 10. Hyphens in the names of DDF entries are ignored
+
+**What happens.** The name of an entry can only contain letters, digits, `_`, `:` and `+`. Other characters are ignored without a message. `[tex:a-brick1]` therefore defines the texture `ABRICK1` instead of `A-BRICK1`.
+
+This affects 48 entries in `data/base_dhtp.ddf`, which replace textures with better ones. TNT and Plutonia have textures with such names, such as `METAL-BD` and `A-BRICK1`. These cannot be replaced.
+
+This was found by reading the code and comparing the names, not by looking at the textures in the game.
+
+**Cause.** The state `reading_newdef` in `DDF_MainProcessChar` in `cpp/ddf/main.cc`:
+
+```cpp
+else if ((isalnum(character)) || (character == '_') ||
+		 (character == ':')   || (character == '+'))
+```
+
+**In Rust.** `crates/edge-ddf` ignores the same characters. The test `other_characters_in_names_are_ignored` records it.
+
+**Possible fix.** Allow `-` in names, and give a warning for other characters.
+
+**Effect of the fix.** These textures would be replaced. Entries in add-ons whose names contain a hyphen would get another name, so references to them without the hyphen would stop working.
