@@ -7,16 +7,16 @@ fn sequences_are_independent() {
     let mut mixed = Random::new();
     let mut plain = Random::new();
     for _ in 0..1000 {
-        mixed.misc();
-        assert_eq!(mixed.play(), plain.play());
+        mixed.M_Random();
+        assert_eq!(mixed.P_Random(), plain.P_Random());
     }
 }
 
 #[test]
 fn misc_sequence_repeats_after_256_values() {
     let mut random = Random::new();
-    let first: Vec<u8> = (0..256).map(|_| random.misc()).collect();
-    let second: Vec<u8> = (0..256).map(|_| random.misc()).collect();
+    let first: Vec<u8> = (0..256).map(|_| random.M_Random()).collect();
+    let second: Vec<u8> = (0..256).map(|_| random.M_Random()).collect();
     assert_eq!(first, second);
 }
 
@@ -24,21 +24,21 @@ fn misc_sequence_repeats_after_256_values() {
 fn play_step_changes_when_the_index_wraps() {
     let mut random = Random::new();
     for _ in 0..255 {
-        random.play();
+        random.P_Random();
     }
     // the state is the index, with the step in the next byte
-    assert_eq!(random.play_state() >> 8, 1);
-    random.play();
-    assert_eq!(random.play_state(), 95 << 8);
+    assert_eq!(random.P_ReadRandomState() >> 8, 1);
+    random.P_Random();
+    assert_eq!(random.P_ReadRandomState(), 95 << 8);
 }
 
 #[test]
 fn certain_outcomes_do_not_consume_a_value() {
     let mut random = Random::new();
-    assert!(!random.play_test(0.0));
-    assert!(!random.play_test(-1.0));
-    assert!(random.play_test(1.0));
-    assert!(random.play_test(2.0));
+    assert!(!random.P_RandomTest(0.0));
+    assert!(!random.P_RandomTest(-1.0));
+    assert!(random.P_RandomTest(1.0));
+    assert!(random.P_RandomTest(2.0));
     assert_eq!(random, Random::new());
 }
 
@@ -46,11 +46,11 @@ fn certain_outcomes_do_not_consume_a_value() {
 fn saved_state_resumes_the_sequence() {
     let mut random = Random::new();
     for _ in 0..12345 {
-        random.play();
+        random.P_Random();
     }
     let mut restored = Random::new();
-    restored.set_play_state(random.play_state());
+    restored.P_WriteRandomState(random.P_ReadRandomState());
     for _ in 0..1000 {
-        assert_eq!(restored.play(), random.play());
+        assert_eq!(restored.P_Random(), random.P_Random());
     }
 }

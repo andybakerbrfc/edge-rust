@@ -1,6 +1,6 @@
 //! Unit tests for `src/path.rs`.
 
-use edge::path::{basename, dir, extension, join};
+use edge::path::{PATH_GetBasename, PATH_GetDir, PATH_GetExtension, PATH_Join};
 
 #[test]
 fn splitting() {
@@ -20,17 +20,17 @@ fn splitting() {
         ("", "", "", ""),
     ] {
         let path = path.as_bytes();
-        assert_eq!(dir(path), d.as_bytes(), "dir of {path:?}");
-        assert_eq!(basename(path), b.as_bytes(), "basename of {path:?}");
-        assert_eq!(extension(path), e.as_bytes(), "extension of {path:?}");
+        assert_eq!(PATH_GetDir(path), d.as_bytes(), "dir of {path:?}");
+        assert_eq!(PATH_GetBasename(path), b.as_bytes(), "basename of {path:?}");
+        assert_eq!(PATH_GetExtension(path), e.as_bytes(), "extension of {path:?}");
     }
 }
 
 #[test]
 fn joining() {
-    assert_eq!(join(b"a", b"b"), b"a/b");
-    assert_eq!(join(b"a/", b"b"), b"a/b");
-    assert_eq!(join(b"a\\", b"b"), b"a\\/b");
-    assert_eq!(join(b"", b"b"), b"b");
-    assert_eq!(join(b"a", b"/b"), b"/b");
+    assert_eq!(PATH_Join(b"a", b"b"), b"a/b");
+    assert_eq!(PATH_Join(b"a/", b"b"), b"a/b");
+    assert_eq!(PATH_Join(b"a\\", b"b"), b"a\\/b");
+    assert_eq!(PATH_Join(b"", b"b"), b"b");
+    assert_eq!(PATH_Join(b"a", b"/b"), b"/b");
 }

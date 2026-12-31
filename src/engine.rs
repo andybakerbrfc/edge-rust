@@ -3,6 +3,8 @@
 //! Based on the DOOM source code, Copyright (C) 1993-1996 id Software, Inc.
 //! Copyright (C) 1999-2009 The EDGE Team.  GPL version 2 or later.
 
+#![allow(non_snake_case)]
+
 use std::ffi::{OsStr, c_int};
 use std::fs::File;
 use std::io::{BufWriter, Write};
@@ -12,30 +14,30 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use crate::args::{self, Args};
 use crate::bridge::*;
 use crate::c_text::{atoi, show, to_c};
-use crate::directories::{Directories, is_readable};
-use crate::game_files::{FileKind, command_line_files, find_main_wads};
+use crate::directories::{FS_Access, InitDirectories};
+use crate::game_files::{AddCommandLineFiles, filekind_e, find_main_wads};
 use crate::path;
 use crate::settings::{FirstAction, turbo_scale};
 
 /// Runs the game until the player quits.
-pub fn run(program_args: Vec<Vec<u8>>) {
+pub fn E_Main(program_args: Vec<Vec<u8>>) {
     bridge_early_init(program_args.iter().skip(1).any(|arg| arg == b"-core"));
 
-    let defaults = Some(&b"edge.cmd"[..]).filter(|file| is_readable(file));
-    let args = or_fatal(Args::new(&program_args, defaults));
+    let defaults = Some(&b"edge.cmd"[..]).filter(|file| FS_Access(file));
+    let args = or_fatal(Args::M_InitArguments(&program_args, defaults));
     args::set_global(args.clone());
 
-    let args = startup(args);
-    start_first_game(&args);
+    let args = E_Startup(args);
+    E_InitialState(&args);
     bridge_startup_complete();
-    debug("- Entering game loop...\n");
+    I_Debugf("- Entering game loop...\n");
 
     let mut recorder = StateRecorder::from_args(&args);
     while !bridge_quit_requested() {
         // the engine may also do this itself, to keep up with events
         bridge_read_input();
 
-        if bridge_is_active() && tick(&mut recorder).is_break() {
+        if bridge_is_active() && E_Tick(&mut recorder).is_break() {
             break;
         }
     }
@@ -43,7 +45,7 @@ pub fn run(program_args: Vec<Vec<u8>>) {
 }
 
 fn or_fatal<T>(result: Result<T, String>) -> T {
-    result.unwrap_or_else(|message| fatal(&message))
+    result.unwrap_or_else(|message| I_Error(&message))
 }
 
 fn environment(name: &str) -> Option<Vec<u8>> {
@@ -51,50 +53,42 @@ fn environment(name: &str) -> Option<Vec<u8>> {
 }
 
 /// Returns the arguments, which may have been extended by a "parms" file.
-fn startup(mut args: Args) -> Args {
+fn E_Startup(mut args: Args) -> Args {
     if args.has("-version") {
         bridge_show_version_and_exit();
     }
 
-    let dirs = or_fatal(Directories::find(&mut args, environment("HOME").as_deref()));
+    let dirs = or_fatal(InitDirectories(&mut args, environment("HOME").as_deref()));
     args::set_global(args.clone());
     set_directories(&dirs);
     bridge_open_log_files(!args.has("-nolog"));
 
     bridge_console_init();
     bridge_show_banner();
-    print("Command-line Options:\n");
-    args.describe().iter().for_each(|line| print(line));
+    I_Printf("Command-line Options:\n");
+    args.M_DebugDumpArgs().iter().for_each(|line| I_Printf(line));
 
     bridge_load_config();
     bridge_console_args();
     let mut settings = settings();
-    settings.apply(&args);
+    settings.SetGlobalVars(&args);
     set_settings(&settings);
 
     bridge_system_startup();
     bridge_global_progress(0, 0, 1);
 
-    let add_main_wads = || add_main_wads(&args, &dirs.game);
-    let add_extra_files = || {
-        for file in or_fatal(command_line_files(&args, &dirs.game)) {
-            add_file(&file.name, file.kind);
+    let add_command_line_files = || {
+        for file in or_fatal(AddCommandLineFiles(&args, &dirs.game_dir)) {
+            W_AddRawFilename(&file.filename, file.kind);
         }
-    };
-    let set_turbo = || {
-        let scale = turbo_scale(&args);
-        if let Some(scale) = scale {
-            bridge_turbo_message(scale);
-        }
-        bridge_set_turbo(scale.unwrap_or(100));
     };
 
     // Each step has a rough share of the progress bar.
-    let steps: &[(c_int, &dyn Fn())] = &[
+    let startcode: &[(c_int, &dyn Fn())] = &[
         (1, &|| bridge_ddf_init()),
-        (1, &add_main_wads),
-        (1, &add_extra_files),
-        (1, &set_turbo),
+        (1, &|| IdentifyVersion(&args, &dirs.game_dir)),
+        (1, &add_command_line_files),
+        (1, &|| CheckTurbo(&args)),
         (1, &|| bridge_rad_init()),
         (4, &|| bridge_w_init_files()),
         (1, &|| bridge_v_init_palette()),
@@ -125,9 +119,9 @@ fn startup(mut args: Args) -> Args {
         (1, &|| bridge_vm_init()),
         (8, &|| bridge_vm_load_scripts()),
     ];
-    let total = steps.iter().map(|(share, _)| share).sum();
+    let total = startcode.iter().map(|(share, _)| share).sum();
     let mut done = 0;
-    for (share, step) in steps {
+    for (share, step) in startcode {
         bridge_global_progress(done, *share, total);
         step();
         done += share;
@@ -136,32 +130,40 @@ fn startup(mut args: Args) -> Args {
     args
 }
 
-fn add_main_wads(args: &Args, game_dir: &[u8]) {
-    debug("- Identify Version\n");
+fn IdentifyVersion(args: &Args, game_dir: &[u8]) {
+    I_Debugf("- Identify Version\n");
     let wads = or_fatal(find_main_wads(
         args,
         game_dir,
         environment("DOOMWADDIR").as_deref(),
     ));
-    add_file(&wads.iwad, FileKind::IWad);
+    W_AddRawFilename(&wads.iwad, filekind_e::FLKIND_IWad);
 
-    let base = path::basename(&wads.iwad);
+    let base = path::PATH_GetBasename(&wads.iwad);
     set_iwad_base(&to_c(base));
-    debug(&format!("IWAD BASE = [{}]\n", show(base)));
+    I_Debugf(&format!("IWAD BASE = [{}]\n", show(base)));
 
-    add_file(&wads.edge_wad, FileKind::EWad);
+    W_AddRawFilename(&wads.edge_wad, filekind_e::FLKIND_EWad);
     match &wads.definitions_wad {
-        Some(file) => add_file(file, FileKind::DWad),
-        None => print("No edgeds.wad found: the DDF files must come from elsewhere\n"),
+        Some(file) => W_AddRawFilename(file, filekind_e::FLKIND_DWad),
+        None => I_Printf("No edgeds.wad found: the DDF files must come from elsewhere\n"),
     }
 }
 
-fn start_first_game(args: &Args) {
-    debug("- Setting up Initial State...\n");
+fn CheckTurbo(args: &Args) {
+    let scale = turbo_scale(args);
+    if let Some(scale) = scale {
+        bridge_turbo_message(scale);
+    }
+    bridge_set_turbo(scale.unwrap_or(100));
+}
+
+fn E_InitialState(args: &Args) {
+    I_Debugf("- Setting up Initial State...\n");
     match or_fatal(FirstAction::from_args(args)) {
         FirstAction::LoadGame(slot) => bridge_load_game(slot),
         FirstAction::ShowTitle => {
-            debug("- Startup: showing title screen.\n");
+            I_Debugf("- Startup: showing title screen.\n");
             bridge_start_title();
         }
         FirstAction::NewGame {
@@ -175,14 +177,14 @@ fn start_first_game(args: &Args) {
 
 /// One pass of the main loop: draws a frame, then advances the game by
 /// however many tics are due.
-fn tick(recorder: &mut Option<StateRecorder>) -> std::ops::ControlFlow<()> {
+fn E_Tick(recorder: &mut Option<StateRecorder>) -> std::ops::ControlFlow<()> {
     bridge_big_stuff();
     bridge_display();
 
     // this also passes input events to the menu, game, etc
-    let (count, fresh) = try_run_tics();
+    let (count, fresh) = N_TryRunTics();
     if count <= 0 {
-        fatal("No tics to run\n");
+        I_Error("No tics to run\n");
     }
     for _ in 0..count {
         bridge_con_ticker();
@@ -212,12 +214,12 @@ struct StateRecorder {
 
 impl StateRecorder {
     fn from_args(args: &Args) -> Option<Self> {
-        let name = args.value("-record-state")?;
+        let name = args.M_GetParm("-record-state")?;
         let file = File::create(OsStr::from_bytes(name.to_bytes()))
-            .unwrap_or_else(|e| fatal(&format!("Unable to create {}: {e}\n", show(name.to_bytes()))));
+            .unwrap_or_else(|e| I_Error(&format!("Unable to create {}: {e}\n", show(name.to_bytes()))));
         Some(Self {
             file: BufWriter::new(file),
-            remaining: args.value("-record-tics").map_or(35, |v| atoi(v.to_bytes())),
+            remaining: args.M_GetParm("-record-tics").map_or(35, |v| atoi(v.to_bytes())),
         })
     }
 
@@ -227,7 +229,7 @@ impl StateRecorder {
         if hash != 0 {
             let result = writeln!(self.file, "{hash:016x}").and_then(|()| self.file.flush());
             if let Err(e) = result {
-                fatal(&format!("Unable to record the game state: {e}\n"));
+                I_Error(&format!("Unable to record the game state: {e}\n"));
             }
             self.remaining -= 1;
             if self.remaining <= 0 {

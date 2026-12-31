@@ -3,25 +3,25 @@
 mod common;
 
 use common::args;
-use edge::settings::{FirstAction, Settings, turbo_scale};
+use edge::settings::{FirstAction, bridge_settings_t, turbo_scale};
 
-fn start() -> Settings {
-    Settings {
-        screen_width: 640,
-        screen_height: 480,
-        screen_bits: 32,
-        fullscreen: true,
-        aggression: -1,
+fn start() -> bridge_settings_t {
+    bridge_settings_t {
+        SCREENWIDTH: 640,
+        SCREENHEIGHT: 480,
+        SCREENBITS: 32,
+        FULLSCREEN: true,
+        g_aggression: -1,
         ddf_strict: -1,
         ddf_lax: -1,
         ddf_quiet: -1,
-        ..Settings::default()
+        ..bridge_settings_t::default()
     }
 }
 
-fn with(list: &[&str]) -> Settings {
+fn with(list: &[&str]) -> bridge_settings_t {
     let mut settings = start();
-    settings.apply(&args(list));
+    settings.SetGlobalVars(&args(list));
     settings
 }
 
@@ -33,38 +33,38 @@ fn nothing_changes_without_options() {
 #[test]
 fn screen_size() {
     let s = with(&["-width", "800", "-height", "600"]);
-    assert_eq!((s.screen_width, s.screen_height), (800, 600));
+    assert_eq!((s.SCREENWIDTH, s.SCREENHEIGHT), (800, 600));
     let s = with(&["-width", "800", "-res", "1024", "768"]);
-    assert_eq!((s.screen_width, s.screen_height), (1024, 768));
+    assert_eq!((s.SCREENWIDTH, s.SCREENHEIGHT), (1024, 768));
     // incomplete
     let s = with(&["-res", "1024"]);
-    assert_eq!((s.screen_width, s.screen_height), (640, 480));
+    assert_eq!((s.SCREENWIDTH, s.SCREENHEIGHT), (640, 480));
 }
 
 #[test]
 fn colour_depth() {
     for (value, bits) in [("2", 16), ("4", 32), ("1", 15), ("16", 16), ("99", 32), ("x", 15)] {
-        assert_eq!(with(&["-bpp", value]).screen_bits, bits, "-bpp {value}");
+        assert_eq!(with(&["-bpp", value]).SCREENBITS, bits, "-bpp {value}");
     }
 }
 
 #[test]
 fn switches_with_negative_settings() {
     assert!(with(&["-nosound"]).nosound);
-    assert!(with(&["-nomonsters"]).flags.nomonsters);
+    assert!(with(&["-nomonsters"]).global_flags.nomonsters);
     assert!(!with(&["-sound", "-monsters"]).nosound);
-    assert!(!with(&["-windowed"]).fullscreen);
-    assert!(with(&["-windowed", "-fullscreen"]).fullscreen);
-    assert!(!with(&["-nofullscreen"]).fullscreen);
+    assert!(!with(&["-windowed"]).FULLSCREEN);
+    assert!(with(&["-windowed", "-fullscreen"]).FULLSCREEN);
+    assert!(!with(&["-nofullscreen"]).FULLSCREEN);
     assert_eq!(with(&["-nowarn"]).ddf_quiet, 1);
     assert_eq!(with(&["-warn"]).ddf_quiet, 0);
 }
 
 #[test]
 fn respawning() {
-    let flags = with(&["-respawn"]).flags;
+    let flags = with(&["-respawn"]).global_flags;
     assert!(flags.respawn && !flags.res_respawn);
-    let flags = with(&["-newnmrespawn"]).flags;
+    let flags = with(&["-newnmrespawn"]).global_flags;
     assert!(flags.respawn && flags.res_respawn);
 }
 

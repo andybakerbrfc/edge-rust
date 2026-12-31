@@ -2,6 +2,7 @@
 
 A plan for moving every component of EDGE from C++ to Rust, in an order that keeps the game playable and testable after every step.
 The components, files and data structures are listed in [edge-components.md](edge-components.md).
+A proposed architecture for the Rust code, not yet adopted, is described in [archi-ports.md](archi-ports.md).
 
 ## Summary
 
@@ -98,7 +99,7 @@ Linux stays the only tested platform during the port, but nothing should make th
 ### Rules for every step
 
 1. **Port one file at a time.** Rust exports the same function names with `#[unsafe(no_mangle)] extern "C"`, and the C++ header declares them in an `extern "C"` block. `m_random.h` and `m_argv.h` already work this way. Functions that use references, overloading, default arguments or `std::string` need a small C++ inline wrapper in the header.
-2. **Translate first, improve later.** Keep function names, order of operations and structure in the first version, so that both can be read side by side. Clean up in a separate commit.
+2. **Translate first, improve later.** Keep function names, order of operations and structure in the first version, so that both can be read side by side. Clean up in a separate commit. The rules for names are in [coding-standards.md](coding-standards.md#names-of-translated-code).
 3. **Test each file** with its own comparison test and the gameplay tests, then delete the C++ file in the same commit.
 4. **Shrink the bridge.** `src/bridge.rs` has 71 functions now. A bridge function goes away when both of its sides are in Rust.
 
@@ -334,7 +335,7 @@ If a test fails, record the state checksum per object instead of per tic, and co
 
 - The 93 native COAL functions are registered directly with the Rust VM. The C++ adapter from step 1 goes away.
 - `cvar_c` holds one value in three forms. Keep that, as the results of converting text to numbers are visible to users. All cvars go into one table.
-- `defaults[]` and the option menus store addresses of global variables. Use functions that read and write a field of `Settings`.
+- `defaults[]` and the option menus store addresses of global variables. Use functions that read and write a field of `bridge_settings_t`.
 - `edge.cfg` must stay compatible.
 - The network menus are only needed for bot matches.
 

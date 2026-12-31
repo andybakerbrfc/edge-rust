@@ -8,5 +8,5 @@ pub fn args(list: &[&str]) -> Args {
         .chain(list.iter().copied())
         .map(|arg| arg.as_bytes().to_vec())
         .collect();
-    Args::new(&list, None).unwrap()
+    Args::M_InitArguments(&list, None).unwrap()
 }

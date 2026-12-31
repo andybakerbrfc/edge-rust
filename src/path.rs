@@ -3,18 +3,20 @@
 //! The standard library is not used for this because the rules differ: here
 //! a backslash also separates directories, and names are never normalised.
 
-pub fn is_separator(c: u8) -> bool {
+#![allow(non_snake_case)]
+
+pub fn PATH_IsDirSep(c: u8) -> bool {
     c == b'/' || c == b'\\'
 }
 
-pub fn is_absolute(path: &[u8]) -> bool {
-    path.first().is_some_and(|&c| is_separator(c))
+pub fn PATH_IsAbsolute(path: &[u8]) -> bool {
+    path.first().is_some_and(|&c| PATH_IsDirSep(c))
 }
 
 /// Everything before the last separator.  Empty if there is no separator, or
 /// if it is the first character.
-pub fn dir(path: &[u8]) -> &[u8] {
-    match path.iter().rposition(|&c| is_separator(c)) {
+pub fn PATH_GetDir(path: &[u8]) -> &[u8] {
+    match path.iter().rposition(|&c| PATH_IsDirSep(c)) {
         Some(pos) => &path[..pos],
         None => b"",
     }
@@ -22,7 +24,7 @@ pub fn dir(path: &[u8]) -> &[u8] {
 
 /// The part after the last dot, or empty.  Hidden files such as ".edge" have
 /// no extension.
-pub fn extension(path: &[u8]) -> &[u8] {
+pub fn PATH_GetExtension(path: &[u8]) -> &[u8] {
     match extension_dot(path) {
         Some(dot) => &path[dot + 1..],
         None => b"",
@@ -30,9 +32,9 @@ pub fn extension(path: &[u8]) -> &[u8] {
 }
 
 /// The file name without directory and extension.
-pub fn basename(path: &[u8]) -> &[u8] {
+pub fn PATH_GetBasename(path: &[u8]) -> &[u8] {
     // a separator which is the first character counts as part of the name
-    let start = match path.iter().rposition(|&c| is_separator(c)) {
+    let start = match path.iter().rposition(|&c| PATH_IsDirSep(c)) {
         None | Some(0) => 0,
         Some(pos) => pos + 1,
     };
@@ -41,14 +43,14 @@ pub fn basename(path: &[u8]) -> &[u8] {
 }
 
 fn extension_dot(path: &[u8]) -> Option<usize> {
-    let pos = path.iter().rposition(|&c| c == b'.' || is_separator(c))?;
-    let hidden = pos == 0 || is_separator(path[pos - 1]);
+    let pos = path.iter().rposition(|&c| c == b'.' || PATH_IsDirSep(c))?;
+    let hidden = pos == 0 || PATH_IsDirSep(path[pos - 1]);
     (path[pos] == b'.' && !hidden).then_some(pos)
 }
 
 /// Adds `name` to the directory `dir`, unless `name` is absolute.
-pub fn join(dir: &[u8], name: &[u8]) -> Vec<u8> {
-    if is_absolute(name) {
+pub fn PATH_Join(dir: &[u8], name: &[u8]) -> Vec<u8> {
+    if PATH_IsAbsolute(name) {
         return name.to_vec();
     }
     let mut result = dir.to_vec();

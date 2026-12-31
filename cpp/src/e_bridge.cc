@@ -227,21 +227,21 @@ template <typename F> static auto Guard(F func) -> decltype(func())
 	}
 }
 
-// Same layout as Settings in src/settings.rs
+// Same layout as bridge_settings_t in src/settings.rs
 typedef struct
 {
-	gameflags_t flags;
+	gameflags_t global_flags;
 
-	int screen_width, screen_height, screen_bits;
+	int SCREENWIDTH, SCREENHEIGHT, SCREENBITS;
 	int sprite_kludge;
 	int screenshot_rate;
 	int use_dlights;
 
 	// values for console variables, or -1 to leave them alone
-	int aggression;
+	int g_aggression;
 	int ddf_strict, ddf_lax, ddf_quiet;
 
-	bool fullscreen;
+	bool FULLSCREEN;
 	bool rotatemap;
 	bool nosound, nomusic, nocdmusic;
 	bool singletics;
@@ -249,8 +249,8 @@ typedef struct
 }
 bridge_settings_t;
 
-static_assert(sizeof(gameflags_t) == 32, "GameFlags in src/settings.rs must match");
-static_assert(sizeof(bridge_settings_t) == 80, "Settings in src/settings.rs must match");
+static_assert(sizeof(gameflags_t) == 32, "gameflags_t in src/settings.rs must match");
+static_assert(sizeof(bridge_settings_t) == 80, "bridge_settings_t in src/settings.rs must match");
 
 // defines a function which just calls an existing one
 #define BRIDGE(name, call)  void name(void) { Guard([] { call; }); }
@@ -368,21 +368,21 @@ BRIDGE(bridge_console_args, CON_HandleProgramArgs())
 
 void bridge_get_settings(bridge_settings_t *s)
 {
-	s->flags = global_flags;
+	s->global_flags = global_flags;
 
-	s->screen_width    = SCREENWIDTH;
-	s->screen_height   = SCREENHEIGHT;
-	s->screen_bits     = SCREENBITS;
+	s->SCREENWIDTH     = SCREENWIDTH;
+	s->SCREENHEIGHT    = SCREENHEIGHT;
+	s->SCREENBITS      = SCREENBITS;
 	s->sprite_kludge   = sprite_kludge;
 	s->screenshot_rate = screenshot_rate;
 	s->use_dlights     = use_dlights;
 
-	s->aggression = -1;
-	s->ddf_strict = -1;
-	s->ddf_lax    = -1;
-	s->ddf_quiet  = -1;
+	s->g_aggression = -1;
+	s->ddf_strict   = -1;
+	s->ddf_lax      = -1;
+	s->ddf_quiet    = -1;
 
-	s->fullscreen    = FULLSCREEN;
+	s->FULLSCREEN    = FULLSCREEN;
 	s->rotatemap     = rotatemap;
 	s->nosound       = nosound;
 	s->nomusic       = nomusic;
@@ -395,16 +395,16 @@ void bridge_set_settings(const bridge_settings_t *s)
 {
 	Guard([=]
 	{
-		global_flags = s->flags;
+		global_flags = s->global_flags;
 
-		SCREENWIDTH     = s->screen_width;
-		SCREENHEIGHT    = s->screen_height;
-		SCREENBITS      = s->screen_bits;
+		SCREENWIDTH     = s->SCREENWIDTH;
+		SCREENHEIGHT    = s->SCREENHEIGHT;
+		SCREENBITS      = s->SCREENBITS;
 		sprite_kludge   = s->sprite_kludge;
 		screenshot_rate = s->screenshot_rate;
 		use_dlights     = s->use_dlights;
 
-		if (s->aggression >= 0) g_aggression = s->aggression;
+		if (s->g_aggression >= 0) g_aggression = s->g_aggression;
 		if (s->ddf_strict >= 0) ddf_strict = s->ddf_strict;
 		if (s->ddf_lax    >= 0) ddf_lax    = s->ddf_lax;
 		if (s->ddf_quiet  >= 0) ddf_quiet  = s->ddf_quiet;
@@ -413,7 +413,7 @@ void bridge_set_settings(const bridge_settings_t *s)
 		lax_errors    = ddf_lax.d    ? true : false;
 		no_warnings   = ddf_quiet.d  ? true : false;
 
-		FULLSCREEN    = s->fullscreen;
+		FULLSCREEN    = s->FULLSCREEN;
 		rotatemap     = s->rotatemap;
 		nosound       = s->nosound;
 		nomusic       = s->nomusic;

@@ -3,11 +3,13 @@
 //! Those functions stop any C++ exception from reaching Rust, and none of
 //! them keeps a pointer it is given.
 
+#![allow(non_snake_case)]
+
 use std::ffi::{CStr, c_char, c_int};
 
 use crate::c_text::to_c;
 use crate::directories::Directories;
-use crate::settings::Settings;
+use crate::settings::bridge_settings_t;
 
 unsafe extern "C" {
     unsafe fn bridge_error(message: *const c_char) -> !;
@@ -22,8 +24,8 @@ unsafe extern "C" {
         screenshot: *const c_char,
         config: *const c_char,
     );
-    unsafe fn bridge_get_settings(settings: *mut Settings);
-    unsafe fn bridge_set_settings(settings: *const Settings);
+    unsafe fn bridge_get_settings(settings: *mut bridge_settings_t);
+    unsafe fn bridge_set_settings(settings: *const bridge_settings_t);
     unsafe fn bridge_add_file(name: *const c_char, kind: c_int);
     unsafe fn bridge_set_iwad_base(name: *const c_char);
     unsafe fn bridge_new_game(
@@ -110,31 +112,31 @@ unsafe extern "C" {
 // for the whole call.
 
 /// Shows an error message and ends the program.
-pub fn fatal(message: &str) -> ! {
+pub fn I_Error(message: &str) -> ! {
     let message = to_c(message.as_bytes());
     unsafe { bridge_error(message.as_ptr()) }
 }
 
 /// Prints to the console and the log file.
-pub fn print(message: &str) {
+pub fn I_Printf(message: &str) {
     let message = to_c(message.as_bytes());
     unsafe { bridge_print(message.as_ptr()) }
 }
 
 /// Prints to the debug file.
-pub fn debug(message: &str) {
+pub fn I_Debugf(message: &str) {
     let message = to_c(message.as_bytes());
     unsafe { bridge_debug(message.as_ptr()) }
 }
 
 pub fn set_directories(dirs: &Directories) {
-    let home = to_c(&dirs.home);
-    let game = to_c(&dirs.game);
-    let ddf = to_c(&dirs.ddf);
-    let cache = to_c(&dirs.cache);
-    let save = to_c(&dirs.save);
-    let screenshot = to_c(&dirs.screenshot);
-    let config = to_c(&dirs.config);
+    let home = to_c(&dirs.home_dir);
+    let game = to_c(&dirs.game_dir);
+    let ddf = to_c(&dirs.ddf_dir);
+    let cache = to_c(&dirs.cache_dir);
+    let save = to_c(&dirs.save_dir);
+    let screenshot = to_c(&dirs.shot_dir);
+    let config = to_c(&dirs.cfgfile);
     unsafe {
         bridge_set_directories(
             home.as_ptr(),
@@ -148,18 +150,18 @@ pub fn set_directories(dirs: &Directories) {
     }
 }
 
-pub fn settings() -> Settings {
-    let mut settings = Settings::default();
+pub fn settings() -> bridge_settings_t {
+    let mut settings = bridge_settings_t::default();
     unsafe { bridge_get_settings(&mut settings) };
     settings
 }
 
-pub fn set_settings(settings: &Settings) {
+pub fn set_settings(settings: &bridge_settings_t) {
     unsafe { bridge_set_settings(settings) }
 }
 
 /// Adds a WAD or other data file to the list of files to load.
-pub fn add_file(name: &[u8], kind: crate::game_files::FileKind) {
+pub fn W_AddRawFilename(name: &[u8], kind: crate::game_files::filekind_e) {
     let name = to_c(name);
     unsafe { bridge_add_file(name.as_ptr(), kind as c_int) }
 }
@@ -175,7 +177,7 @@ pub fn new_game(skill: c_int, deathmatch: c_int, map: &[u8], bots: c_int) {
 
 /// Handles input and networking.  Returns how many times to run the tickers,
 /// and whether the game itself should advance.
-pub fn try_run_tics() -> (c_int, bool) {
+pub fn N_TryRunTics() -> (c_int, bool) {
     let mut fresh = false;
     let count = unsafe { bridge_try_run_tics(&mut fresh) };
     (count, fresh)

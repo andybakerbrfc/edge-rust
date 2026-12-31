@@ -4,7 +4,7 @@ mod common;
 
 use common::args;
 use edge::c_text::show;
-use edge::game_files::{FileKind, command_line_files, find_main_wads};
+use edge::game_files::{AddCommandLineFiles, filekind_e, find_main_wads};
 
 /// A temporary directory holding some empty files.
 struct TempDir(std::path::PathBuf);
@@ -34,11 +34,11 @@ impl Drop for TempDir {
     }
 }
 
-fn files(list: &[&str]) -> Vec<(String, FileKind)> {
-    command_line_files(&args(list), b"game")
+fn files(list: &[&str]) -> Vec<(String, filekind_e)> {
+    AddCommandLineFiles(&args(list), b"game")
         .unwrap()
         .iter()
-        .map(|f| (show(&f.name), f.kind))
+        .map(|f| (show(&f.filename), f.kind))
         .collect()
 }
 
@@ -111,20 +111,20 @@ fn kinds_and_loading_order() {
             "s.rts", "-FILE", "c.hwa", "lump",
         ]),
         [
-            ("game/loose.WAD".to_owned(), FileKind::PWad),
-            ("game/a.wad".to_owned(), FileKind::PWad),
-            ("/abs/b.ddf".to_owned(), FileKind::Ddf),
-            ("game/c.hwa".to_owned(), FileKind::HWad),
-            ("game/lump".to_owned(), FileKind::Lump),
-            ("game/s.rts".to_owned(), FileKind::Rts),
-            ("game/p.bex".to_owned(), FileKind::DeHackEd),
+            ("game/loose.WAD".to_owned(), filekind_e::FLKIND_PWad),
+            ("game/a.wad".to_owned(), filekind_e::FLKIND_PWad),
+            ("/abs/b.ddf".to_owned(), filekind_e::FLKIND_DDF),
+            ("game/c.hwa".to_owned(), filekind_e::FLKIND_HWad),
+            ("game/lump".to_owned(), filekind_e::FLKIND_Lump),
+            ("game/s.rts".to_owned(), filekind_e::FLKIND_RTS),
+            ("game/p.bex".to_owned(), filekind_e::FLKIND_Deh),
         ]
     );
 }
 
 #[test]
 fn unsuitable_files_are_refused() {
-    let error = |list: &[&str]| command_line_files(&args(list), b".").unwrap_err();
+    let error = |list: &[&str]| AddCommandLineFiles(&args(list), b".").unwrap_err();
     assert_eq!(
         error(&["-script", "a.wad"]),
         "Illegal filename for -script: a.wad\n"

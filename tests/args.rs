@@ -6,19 +6,19 @@ use common::args;
 use edge::args::Args;
 
 fn text(args: &Args) -> Vec<&str> {
-    (0..args.len())
-        .map(|i| args.get(i).unwrap().to_str().unwrap())
+    (0..args.M_GetArgCount())
+        .map(|i| args.M_GetArgument(i).unwrap().to_str().unwrap())
         .collect()
 }
 
 fn value<'a>(args: &'a Args, option: &str) -> Option<&'a str> {
-    args.value(option).map(|v| v.to_str().unwrap())
+    args.M_GetParm(option).map(|v| v.to_str().unwrap())
 }
 
 #[test]
 fn options_ignore_case() {
     let args = args(&["-Warp", "MAP01"]);
-    assert_eq!(args.find("-warp"), Some(1));
+    assert_eq!(args.M_CheckParm("-warp"), Some(1));
     assert_eq!(value(&args, "-WARP"), Some("MAP01"));
     assert!(!args.has("-skill"));
 }
@@ -27,8 +27,8 @@ fn options_ignore_case() {
 fn first_of_several_options_is_used() {
     let args = args(&["-skill", "1", "-skill", "2"]);
     assert_eq!(value(&args, "-skill"), Some("1"));
-    assert_eq!(args.find_after("-skill", 1), Some(3));
-    assert_eq!(args.find_after("-skill", 3), None);
+    assert_eq!(args.M_CheckNextParm("-skill", 1), Some(3));
+    assert_eq!(args.M_CheckNextParm("-skill", 3), None);
 }
 
 #[test]
@@ -38,15 +38,15 @@ fn option_at_the_end_has_no_value() {
 
 #[test]
 fn program_name_is_not_an_option() {
-    assert_eq!(args(&[]).find("edge"), None);
+    assert_eq!(args(&[]).M_CheckParm("edge"), None);
 }
 
 #[test]
 fn switches() {
-    assert_eq!(args(&["-sound"]).switch("sound"), Some(true));
-    assert_eq!(args(&["-nosound"]).switch("sound"), Some(false));
-    assert_eq!(args(&["-nosound", "-sound"]).switch("sound"), Some(true));
-    assert_eq!(args(&[]).switch("sound"), None);
+    assert_eq!(args(&["-sound"]).M_CheckBooleanParm("sound"), Some(true));
+    assert_eq!(args(&["-nosound"]).M_CheckBooleanParm("sound"), Some(false));
+    assert_eq!(args(&["-nosound", "-sound"]).M_CheckBooleanParm("sound"), Some(true));
+    assert_eq!(args(&[]).M_CheckBooleanParm("sound"), None);
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn response_file_splitting() {
     let file = std::env::temp_dir().join(format!("edge-split-{}", std::process::id()));
     let split = |contents: &str| -> Vec<String> {
         std::fs::write(&file, contents).unwrap();
-        let args = Args::new(&[b"edge".to_vec()], file.to_str().map(str::as_bytes)).unwrap();
+        let args = Args::M_InitArguments(&[b"edge".to_vec()], file.to_str().map(str::as_bytes)).unwrap();
         text(&args)[1..].iter().map(|word| word.to_string()).collect()
     };
     assert_eq!(split(" -file  a.wad\n\t-fast\r\n"), ["-file", "a.wad", "-fast"]);
@@ -84,7 +84,7 @@ fn response_files() {
 
     // defaults go straight after the program name
     let with_defaults =
-        Args::new(&[b"edge".to_vec(), b"-a".to_vec()], Some(simple.as_bytes())).unwrap();
+        Args::M_InitArguments(&[b"edge".to_vec(), b"-a".to_vec()], Some(simple.as_bytes())).unwrap();
     assert_eq!(text(&with_defaults), ["edge", "-fast", "-skill", "4", "-a"]);
 
     // a file which includes itself is only read once
@@ -100,14 +100,14 @@ fn response_files() {
     );
 
     std::fs::remove_dir_all(&dir).unwrap();
-    let error = Args::new(&[b"edge".to_vec(), at_simple.into_bytes()], None).unwrap_err();
+    let error = Args::M_InitArguments(&[b"edge".to_vec(), at_simple.into_bytes()], None).unwrap_err();
     assert!(error.starts_with("Couldn't open"), "{error}");
 }
 
 #[test]
 fn description_pairs_options_with_values() {
     assert_eq!(
-        args(&["-warp", "MAP01", "-fast"]).describe(),
+        args(&["-warp", "MAP01", "-fast"]).M_DebugDumpArgs(),
         ["  edge \n", "  -warp MAP01\n", "  -fast \n"]
     );
 }

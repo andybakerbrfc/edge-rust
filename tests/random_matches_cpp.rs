@@ -18,19 +18,19 @@ impl Hash {
 #[test]
 fn first_values() {
     let mut random = Random::new();
-    let play: Vec<u8> = (0..16).map(|_| random.play()).collect();
+    let play: Vec<u8> = (0..16).map(|_| random.P_Random()).collect();
     assert_eq!(
         play,
         [8, 109, 220, 222, 241, 149, 107, 75, 248, 254, 140, 16, 66, 74, 21, 211]
     );
-    let misc: Vec<u8> = (0..8).map(|_| random.misc()).collect();
+    let misc: Vec<u8> = (0..8).map(|_| random.M_Random()).collect();
     assert_eq!(misc, [8, 109, 220, 222, 241, 149, 107, 75]);
 }
 
 #[test]
 fn neg_pos_values() {
     let mut random = Random::new();
-    let values: Vec<i32> = (0..8).map(|_| random.play_neg_pos()).collect();
+    let values: Vec<i32> = (0..8).map(|_| random.P_RandomNegPos()).collect();
     assert_eq!(values, [-101, -2, 92, 32, -6, 124, -8, -190]);
 }
 
@@ -39,10 +39,10 @@ fn long_play_sequence() {
     let mut random = Random::new();
     let mut hash = Hash::new();
     for _ in 0..200_000 {
-        hash.add(random.play());
+        hash.add(random.P_Random());
     }
     assert_eq!(hash.0, 2132506595435557767);
-    assert_eq!(random.play_state(), 51136);
+    assert_eq!(random.P_ReadRandomState(), 51136);
 }
 
 #[test]
@@ -50,11 +50,11 @@ fn every_savegame_state() {
     let mut random = Random::new();
     let mut hash = Hash::new();
     for state in 0..65536 {
-        random.set_play_state(state);
+        random.P_WriteRandomState(state);
         for _ in 0..4 {
-            hash.add(random.play());
+            hash.add(random.P_Random());
         }
-        let [low, high, ..] = random.play_state().to_le_bytes();
+        let [low, high, ..] = random.P_ReadRandomState().to_le_bytes();
         hash.add(low);
         hash.add(high);
     }
@@ -67,9 +67,9 @@ fn chance_tests() {
     let mut hash = Hash::new();
     for percent in -1..=101 {
         for _ in 0..300 {
-            hash.add(random.play_test(percent as f32 / 100.0).into());
+            hash.add(random.P_RandomTest(percent as f32 / 100.0).into());
         }
     }
     assert_eq!(hash.0, 17013793778178752596);
-    assert_eq!(random.play_state(), 39268);
+    assert_eq!(random.P_ReadRandomState(), 39268);
 }

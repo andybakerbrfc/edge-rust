@@ -1,41 +1,44 @@
 //! Works out which WADs and other data files to load.
 
+#![allow(non_camel_case_types, non_snake_case, non_upper_case_globals)]
+
 use crate::args::Args;
 use crate::c_text::show;
-use crate::directories::{is_dir, is_readable};
+use crate::directories::{FS_Access, FS_IsDir};
 use crate::path;
 
 /// Same values as `filekind_e` in cpp/src/w_wad.h.
 #[repr(i32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FileKind {
-    IWad = 0,
-    PWad = 1,
+pub enum filekind_e {
+    FLKIND_IWad = 0,
+    FLKIND_PWad = 1,
     /// EDGE.WAD
-    EWad = 2,
+    FLKIND_EWad = 2,
     /// EDGEDS.WAD
-    DWad = 3,
+    FLKIND_DWad = 3,
     /// A converted DeHackEd patch.
-    HWad = 5,
+    FLKIND_HWad = 5,
     /// A single lump.
-    Lump = 6,
-    Ddf = 7,
-    Rts = 9,
-    DeHackEd = 10,
+    FLKIND_Lump = 6,
+    FLKIND_DDF = 7,
+    FLKIND_RTS = 9,
+    FLKIND_Deh = 10,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GameFile {
-    pub name: Vec<u8>,
-    pub kind: FileKind,
+pub struct raw_filename_c {
+    pub filename: Vec<u8>,
+    pub kind: filekind_e,
 }
 
 /// The main WADs to look for when no `-iwad` option is given, best first.
-const IWADS: [&str; 7] = [
+static wadname: [&str; 7] = [
     "doom2", "doom", "plutonia", "tnt", "hacx", "freedoom", "freedm",
 ];
 
-const EDGE_WAD: &str = "edge.wad";
+const REQUIREDWAD: &str = "edge";
+const EDGEWADEXT: &str = "wad";
 
 /// The standard DDF and RTS files and the status bar script for Doom.
 const DEFINITIONS_WAD: &str = "edgeds.wad";
@@ -48,23 +51,23 @@ pub struct MainWads {
     pub definitions_wad: Option<Vec<u8>>,
 }
 
-/// Finds the IWAD, EDGE.WAD and EDGEDS.WAD.  `doom_wad_dir` is the DOOMWADDIR environment
-/// variable.
+/// Finds the IWAD, EDGE.WAD and EDGEDS.WAD (part of `IdentifyVersion`).
+/// `doom_wad_dir` is the DOOMWADDIR environment variable.
 pub fn find_main_wads(
     args: &Args,
     game_dir: &[u8],
     doom_wad_dir: Option<&[u8]>,
 ) -> Result<MainWads, String> {
     // the -iwad option can be a file or a directory
-    let option = args.value("-iwad").map_or(&b""[..], |v| v.to_bytes());
-    let (iwad_dir, iwad_name) = if !option.is_empty() && is_dir(option) {
+    let option = args.M_GetParm("-iwad").map_or(&b""[..], |v| v.to_bytes());
+    let (iwad_dir, iwad_name) = if !option.is_empty() && FS_IsDir(option) {
         (Some(option), &b""[..])
     } else {
         (None, option)
     };
     let iwad_dir = iwad_dir
         .filter(|dir| !dir.is_empty())
-        .or(doom_wad_dir.filter(|dir| !dir.is_empty() && is_dir(dir)))
+        .or(doom_wad_dir.filter(|dir| !dir.is_empty() && FS_IsDir(dir)))
         .unwrap_or(b".");
 
     let iwad = if iwad_name.is_empty() {
@@ -75,23 +78,23 @@ pub fn find_main_wads(
         places
             .iter()
             .flat_map(|dir| {
-                IWADS
+                wadname
                     .iter()
-                    .map(|name| path::join(dir, format!("{name}.wad").as_bytes()))
+                    .map(|name| path::PATH_Join(dir, format!("{name}.wad").as_bytes()))
             })
-            .find(|file| is_readable(file))
+            .find(|file| FS_Access(file))
             .ok_or("IdentifyVersion: No IWADS found!\n")?
     } else {
         let mut name = iwad_name.to_vec();
-        if path::extension(&name).is_empty() {
+        if path::PATH_GetExtension(&name).is_empty() {
             name.extend_from_slice(b".wad");
         }
-        let file = if path::dir(&name).is_empty() {
-            path::join(iwad_dir, &name)
+        let file = if path::PATH_GetDir(&name).is_empty() {
+            path::PATH_Join(iwad_dir, &name)
         } else {
             name.clone()
         };
-        if !is_readable(&file) {
+        if !FS_Access(&file) {
             return Err(format!(
                 "IdentifyVersion: Unable to add specified '{}'",
                 show(&name)
@@ -103,11 +106,13 @@ pub fn find_main_wads(
     let find = |name: &str| {
         [iwad_dir, game_dir]
             .iter()
-            .map(|dir| path::join(dir, name.as_bytes()))
-            .find(|file| is_readable(file))
+            .map(|dir| path::PATH_Join(dir, name.as_bytes()))
+            .find(|file| FS_Access(file))
     };
-    let edge_wad = find(EDGE_WAD)
-        .ok_or_else(|| format!("IdentifyVersion: Could not find required {EDGE_WAD}!\n"))?;
+    let edge_wad = find(&format!("{REQUIREDWAD}.{EDGEWADEXT}"))
+        .ok_or_else(|| {
+            format!("IdentifyVersion: Could not find required {REQUIREDWAD}.{EDGEWADEXT}!\n")
+        })?;
 
     Ok(MainWads {
         iwad,
@@ -117,27 +122,24 @@ pub fn find_main_wads(
 }
 
 /// The files given on the command line, in loading order.
-pub fn command_line_files(args: &Args, game_dir: &[u8]) -> Result<Vec<GameFile>, String> {
+pub fn AddCommandLineFiles(args: &Args, game_dir: &[u8]) -> Result<Vec<raw_filename_c>, String> {
     let mut files = Vec::new();
 
     // "loose" files come before the first option
     let loose = args.values_from(1);
     for name in loose.chain(option_values(args, "-file")) {
-        files.push(GameFile {
-            kind: kind_of(name)?,
-            name: path::join(game_dir, name),
-        });
+        files.push(AddSingleCmdLineFile(name, game_dir)?);
     }
 
     for (option, kind, wrong) in [
         (
             "-script",
-            FileKind::Rts,
+            filekind_e::FLKIND_RTS,
             ["wad", "gwa", "hwa", "ddf", "deh", "bex"].as_slice(),
         ),
         (
             "-deh",
-            FileKind::DeHackEd,
+            filekind_e::FLKIND_Deh,
             ["wad", "gwa", "hwa", "ddf", "rts"].as_slice(),
         ),
     ] {
@@ -145,9 +147,9 @@ pub fn command_line_files(args: &Args, game_dir: &[u8]) -> Result<Vec<GameFile>,
             if has_extension(name, wrong) {
                 return Err(format!("Illegal filename for {option}: {}\n", show(name)));
             }
-            files.push(GameFile {
+            files.push(raw_filename_c {
                 kind,
-                name: path::join(game_dir, name),
+                filename: path::PATH_Join(game_dir, name),
             });
         }
     }
@@ -158,7 +160,7 @@ pub fn command_line_files(args: &Args, game_dir: &[u8]) -> Result<Vec<GameFile>,
 fn option_values(args: &Args, option: &str) -> Vec<&'static [u8]> {
     let mut values = Vec::new();
     let mut prev = 0;
-    while let Some(position) = args.find_after(option, prev) {
+    while let Some(position) = args.M_CheckNextParm(option, prev) {
         values.extend(args.values_from(position + 1));
         prev = position;
     }
@@ -166,27 +168,31 @@ fn option_values(args: &Args, option: &str) -> Vec<&'static [u8]> {
 }
 
 fn has_extension(name: &[u8], extensions: &[&str]) -> bool {
-    let extension = path::extension(name);
+    let extension = path::PATH_GetExtension(name);
     extensions
         .iter()
         .any(|e| extension.eq_ignore_ascii_case(e.as_bytes()))
 }
 
-fn kind_of(name: &[u8]) -> Result<FileKind, String> {
+fn AddSingleCmdLineFile(name: &[u8], game_dir: &[u8]) -> Result<raw_filename_c, String> {
     if has_extension(name, &["edm"]) {
         return Err("Demos are no longer supported\n".to_owned());
     }
-    Ok(if has_extension(name, &["wad"]) {
-        FileKind::PWad
+    let kind = if has_extension(name, &["wad"]) {
+        filekind_e::FLKIND_PWad
     } else if has_extension(name, &["hwa"]) {
-        FileKind::HWad
+        filekind_e::FLKIND_HWad
     } else if has_extension(name, &["rts"]) {
-        FileKind::Rts
+        filekind_e::FLKIND_RTS
     } else if has_extension(name, &["ddf", "ldf"]) {
-        FileKind::Ddf
+        filekind_e::FLKIND_DDF
     } else if has_extension(name, &["deh", "bex"]) {
-        FileKind::DeHackEd
+        filekind_e::FLKIND_Deh
     } else {
-        FileKind::Lump
+        filekind_e::FLKIND_Lump
+    };
+    Ok(raw_filename_c {
+        filename: path::PATH_Join(game_dir, name),
+        kind,
     })
 }

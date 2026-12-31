@@ -3,11 +3,13 @@
 //! Based on the DOOM source code, Copyright (C) 1993-1996 id Software, Inc.
 //! Copyright (C) 1999-2009 The EDGE Team.  GPL version 2 or later.
 
+#![allow(non_snake_case, non_upper_case_globals)]
+
 use std::ffi::c_int;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 #[rustfmt::skip]
-const TABLE: [u8; 256] = [
+static rndtable: [u8; 256] = [
     0, 8, 109, 220, 222, 241, 149, 107, 75, 248, 254, 140, 16, 66, 74, 21,
     211, 47, 80, 242, 154, 27, 205, 128, 161, 89, 77, 36, 95, 110, 85, 48,
     212, 140, 211, 249, 22, 79, 200, 50, 28, 188, 52, 140, 202, 120, 68, 145,
@@ -33,53 +35,53 @@ const TABLE: [u8; 256] = [
 /// as monster decisions, and its state is stored in savegames.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Random {
-    misc_index: u8,
-    play_index: u8,
+    m_index: u8,
+    p_index: u8,
     // Always odd.  The C++ code let this grow beyond a byte, but only the
     // low 8 bits ever affected the result.
-    play_step: u8,
+    p_step: u8,
 }
 
 impl Random {
     pub const fn new() -> Self {
         Self {
-            misc_index: 0,
-            play_index: 0,
-            play_step: 1,
+            m_index: 0,
+            p_index: 0,
+            p_step: 1,
         }
     }
 
     /// Next value of the misc sequence.
-    pub fn misc(&mut self) -> u8 {
-        self.misc_index = self.misc_index.wrapping_add(1);
-        TABLE[usize::from(self.misc_index)]
+    pub fn M_Random(&mut self) -> u8 {
+        self.m_index = self.m_index.wrapping_add(1);
+        rndtable[usize::from(self.m_index)]
     }
 
     /// Next value of the play sequence.
-    pub fn play(&mut self) -> u8 {
-        self.play_index = self.play_index.wrapping_add(self.play_step);
-        if self.play_index == 0 {
-            self.play_step = self.play_step.wrapping_add(47 * 2);
+    pub fn P_Random(&mut self) -> u8 {
+        self.p_index = self.p_index.wrapping_add(self.p_step);
+        if self.p_index == 0 {
+            self.p_step = self.p_step.wrapping_add(47 * 2);
         }
-        TABLE[usize::from(self.play_index)]
+        rndtable[usize::from(self.p_index)]
     }
 
     /// A value from -255 to 255, where values near zero are more likely.
     /// Uses two values of the play sequence.
-    pub fn play_neg_pos(&mut self) -> i32 {
-        let first = i32::from(self.play());
-        let second = i32::from(self.play());
+    pub fn P_RandomNegPos(&mut self) -> i32 {
+        let first = i32::from(self.P_Random());
+        let second = i32::from(self.P_Random());
         first - second
     }
 
     /// True with the given chance (0.0 to 1.0), using the misc sequence.
-    pub fn misc_test(&mut self, chance: f32) -> bool {
-        Self::test(chance, || self.misc())
+    pub fn M_RandomTest(&mut self, chance: f32) -> bool {
+        Self::test(chance, || self.M_Random())
     }
 
     /// True with the given chance (0.0 to 1.0), using the play sequence.
-    pub fn play_test(&mut self, chance: f32) -> bool {
-        Self::test(chance, || self.play())
+    pub fn P_RandomTest(&mut self, chance: f32) -> bool {
+        Self::test(chance, || self.P_Random())
     }
 
     // A certain outcome must not consume a value: that would shift every
@@ -95,14 +97,14 @@ impl Random {
     }
 
     /// State of the play sequence, in the form stored in savegames.
-    pub fn play_state(&self) -> i32 {
-        i32::from(self.play_index) | (i32::from(self.play_step) << 8)
+    pub fn P_ReadRandomState(&self) -> i32 {
+        i32::from(self.p_index) | (i32::from(self.p_step) << 8)
     }
 
-    /// Restores a state returned by [`Random::play_state`].
-    pub fn set_play_state(&mut self, state: i32) {
-        self.play_index = (state & 0xff) as u8;
-        self.play_step = 1 + ((state >> 8) & 0xfe) as u8;
+    /// Restores a state returned by [`Random::P_ReadRandomState`].
+    pub fn P_WriteRandomState(&mut self, state: i32) {
+        self.p_index = (state & 0xff) as u8;
+        self.p_step = 1 + ((state >> 8) & 0xfe) as u8;
     }
 }
 
@@ -122,35 +124,35 @@ fn game() -> MutexGuard<'static, Random> {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn M_Random() -> c_int {
-    game().misc().into()
+    game().M_Random().into()
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn P_Random() -> c_int {
-    game().play().into()
+    game().P_Random().into()
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn P_RandomNegPos() -> c_int {
-    game().play_neg_pos()
+    game().P_RandomNegPos()
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn M_RandomTest(chance: f32) -> bool {
-    game().misc_test(chance)
+    game().M_RandomTest(chance)
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn P_RandomTest(chance: f32) -> bool {
-    game().play_test(chance)
+    game().P_RandomTest(chance)
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn P_ReadRandomState() -> c_int {
-    game().play_state()
+    game().P_ReadRandomState()
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn P_WriteRandomState(value: c_int) {
-    game().set_play_state(value);
+    game().P_WriteRandomState(value);
 }

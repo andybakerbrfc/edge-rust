@@ -11,9 +11,11 @@ one module at a time, without changing the gameplay.
 | `tests/` | Unit tests, named after the file in `src/` they test, and comparisons with the original C++ |
 | `cpp/` | The remaining C++ code |
 | `build.rs` | Compiles `cpp/` and creates `edge.wad` and `edgeds.wad` |
+| `tools/progress.py` | Adds the number of Rust and C/C++ lines in the current commit to `docs/progress.txt` |
 | `data/doom/` | The standard DDF and RTS files and the status bar script (`coal_hud.ec`), packed into `edgeds.wad`, and `coal_api.ec`, packed into `edge.wad` |
 
 The rules for new code are in [docs/coding-standards.md](docs/coding-standards.md).
+A proposed architecture, not yet adopted, is described in [docs/archi-ports.md](docs/archi-ports.md).
 
 ## Building (Fedora)
 
