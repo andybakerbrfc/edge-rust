@@ -1,5 +1,13 @@
 ANDY BAKER'S LOG
 
+DATE: 2027/01/01
+
+Began a conversion project to rust. With the use of AI tools, it has been possible start restructuring the architecture and the project. It has
+an occasion to get to grips with rust as a language. The first couple of days where simply finding "footing". This is meant to cover the 
+process of establishing a coding and architecture standard. Anything based on Doom ought to be very efficient in how it operates and EDGE
+doesn't have a big footprint. It is likely the applying a variant of port architecture learned from many years of C# may not result in
+sub-optimial code at first, but this but one step of a multiple process.    
+
 DATE: 2010/12/20
 
 Revisited the Mac OS X version of EDGE. Create a new Makefile.osx to build the project.

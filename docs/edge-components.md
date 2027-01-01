@@ -1,42 +1,44 @@
 # EDGE components
 
 The components of the EDGE source code, with their files and data structures.
-Based on the working tree of 31 December 2026 (branch `feature/rust`).
+Based on commit `7ddfe70` of 1 January 2027 (branch `feature/rust`).
 For the plan to move them to Rust, see [rust-migration.md](rust-migration.md).
 
 - Fields ending in `[]` are arrays and fields ending in `()` are function pointers. Long enumerations are shortened.
 - *Uses* and *Used by* count the functions and variables that are shared, taken from the symbols of the compiled objects. Inline functions and plain access to structure fields are therefore not counted.
+- glBSP and COAL have moved to Rust. Their sections still describe the former C++ code, but they are not part of the numbers and diagrams.
 - *Not compiled* files are excluded in `build.rs`.
 
 ## Overview
 
-The C++ part has 376 source files, 155,795 lines and 546 named types. *Globals* counts the static objects in data that is writable or needs relocation. *Interface* counts the functions and variables which other components use.
+The C++ part has 344 source files, 140,446 lines and 488 named types. *Globals* counts the static objects in data that is writable or needs relocation. *Interface* counts the functions and variables which other components use.
 
 | | Component | Files | Lines | Globals | Interface |
 |---:|---|---:|---:|---:|---:|
-| 1 | [Rust host](#1-rust-host) | 12 | 1,730 | | |
-| 2 | [Engine core](#2-engine-core) | 21 | 4,017 | 40 | 43 |
-| 3 | [Platform layer](#3-platform-layer) | 11 | 2,398 | 23 | 25 |
+| 1 | [Rust host](#1-rust-host) | 16 | 2,473 | | |
+| 2 | [Engine core](#2-engine-core) | 21 | 4,335 | 40 | 41 |
+| 3 | [Platform layer](#3-platform-layer) | 11 | 2,399 | 23 | 25 |
 | 4 | [Console](#4-console) | 7 | 2,702 | 31 | 23 |
 | 5 | [Menus and settings](#5-menus-and-settings) | 11 | 6,595 | 178 | 38 |
 | 6 | [EPI library](#6-epi-library) | 84 | 17,209 | 14 | 83 |
-| 7 | [WAD and resources](#7-wad-and-resources) | 15 | 6,029 | 34 | 35 |
+| 7 | [WAD and resources](#7-wad-and-resources) | 14 | 5,741 | 28 | 35 |
 | 8 | [DDF definitions](#8-ddf-definitions) | 38 | 19,616 | 159 | 83 |
-| 9 | [glBSP](#9-glbsp) | 24 | 11,532 | 53 | 5 |
-| 10 | [COAL virtual machine](#10-coal-virtual-machine) | 9 | 4,068 | 12 | 1 |
-| 11 | [COAL bindings](#11-coal-bindings) | 4 | 1,815 | 6 | 5 |
+| 9 | [glBSP](#9-glbsp) | *in Rust* | | | |
+| 10 | [COAL virtual machine](#10-coal-virtual-machine) | *in Rust* | | | |
+| 11 | [COAL bindings](#11-coal-bindings) | 6 | 2,019 | 5 | 5 |
 | 12 | [World and play simulation](#12-world-and-play-simulation) | 30 | 25,682 | 115 | 206 |
 | 13 | [RTS scripts](#13-rts-scripts) | 6 | 5,280 | 24 | 19 |
 | 14 | [Savegames](#14-savegames) | 12 | 7,542 | 86 | 25 |
 | 15 | [Game flow and input](#15-game-flow-and-input) | 12 | 6,280 | 154 | 104 |
-| 16 | [Networking](#16-networking) | 10 | 1,834 | 13 | 14 |
+| 16 | [Networking](#16-networking) | 10 | 1,850 | 13 | 15 |
 | 17 | [Renderer](#17-renderer) | 36 | 16,454 | 173 | 94 |
 | 18 | [HUD and automap](#18-hud-and-automap) | 10 | 3,064 | 70 | 61 |
 | 19 | [Sound and music](#19-sound-and-music) | 18 | 5,293 | 42 | 28 |
 | 20 | [Timidity](#20-timidity) | 18 | 8,385 | 74 | 7 |
 | 21 | [Third-party libraries, data and build](#21-third-party-libraries-data-and-build) | | | | |
+| 22 | [Rust crates](#22-rust-crates) | 259 | 27,470 | | |
 
-COAL and glBSP use nothing from the rest. All other C++ components, including EPI, DDF and Timidity, depend on each other in a cycle, directly or indirectly. For EPI and Timidity the only cause is the printing of messages.
+All C++ components, including EPI, DDF and Timidity, depend on each other in a cycle, directly or indirectly. For EPI and Timidity the only cause is the printing of messages.
 
 ### Main links
 
@@ -55,7 +57,6 @@ flowchart TB
         console["4. Console"]
         hud["18. HUD and automap"]
         vm["11. COAL bindings"]
-        coal["10. COAL VM"]
     end
     subgraph g2["Gameplay"]
         sim["12. World and simulation"]
@@ -70,7 +71,6 @@ flowchart TB
     subgraph g4["Data"]
         wad["7. WAD and resources"]
         ddf["8. DDF definitions"]
-        glbsp["9. glBSP"]
     end
     subgraph g5["Foundation"]
         epi["6. EPI library"]
@@ -99,9 +99,8 @@ flowchart TB
     menu --> epi
     console --> render
     hud --> ext
+    vm --> host
     vm --> hud
-    vm --> coal
-    sim --> host
     sim --> render
     sim <--> ddf
     rts --> sim
@@ -115,17 +114,15 @@ flowchart TB
     audio --> epi
     timidity --> platform
     wad --> ddf
-    wad --> glbsp
     wad --> epi
     ddf --> epi
-    glbsp --> ext
     epi --> ext
     platform --> ext
 ```
 
 ### All links
 
-All 187 links, drawn as 131 lines because `<-->` stands for a link in both directions. The numbers behind them are under *Uses* and *Used by* in each component, except for links with the Rust host and the third-party libraries, which are not listed there.
+All 183 links, drawn as 127 lines because `<-->` stands for a link in both directions. The numbers behind them are under *Uses* and *Used by* in each component, except for links with the Rust host, which are listed only in [its own section](#1-rust-host), and with the third-party libraries, which are not listed. The crates are not shown: only the Rust host uses them.
 
 ```mermaid
 flowchart TB
@@ -140,7 +137,6 @@ flowchart TB
         console["4. Console"]
         hud["18. HUD and automap"]
         vm["11. COAL bindings"]
-        coal["10. COAL VM"]
     end
     subgraph g2["Gameplay"]
         sim["12. World and simulation"]
@@ -155,7 +151,6 @@ flowchart TB
     subgraph g4["Data"]
         wad["7. WAD and resources"]
         ddf["8. DDF definitions"]
-        glbsp["9. glBSP"]
     end
     subgraph g5["Foundation"]
         epi["6. EPI library"]
@@ -233,7 +228,6 @@ flowchart TB
     vm --> host
     vm --> menu
     vm --> hud
-    vm --> coal
     vm --> render
     vm --> audio
     vm <--> wad
@@ -283,12 +277,10 @@ flowchart TB
     wad --> host
     wad --> rts
     wad --> ddf
-    wad --> glbsp
     wad --> epi
     wad --> platform
     ddf --> epi
     ddf --> platform
-    glbsp --> ext
     epi --> platform
     epi --> ext
     platform --> host
@@ -297,25 +289,34 @@ flowchart TB
 
 ## 1. Rust host
 
-Startup, command line, main loop and random numbers. Everything here is already in Rust; the C++ code calls some of it through C functions.
+Startup, command line, main loop, random numbers and demos, and the connection between the C++ code and the [crates](#22-rust-crates). Everything here is already in Rust; the C++ code calls some of it through C functions.
+
+16 files, 2,473 lines.
+
+- **Uses:** Engine core (80), through `cpp/src/e_bridge.cc`
+- **Used by:** COAL bindings (12), World and play simulation (8), Menus and settings (5), Game flow and input (5), Renderer (4), Sound and music (3), Networking (3), WAD and resources (2), RTS scripts (2), Platform layer (2), Engine core (2), Console (2)
 
 ### Files
 
 | File | Lines | Contents |
 |---|---:|---|
 | `src/main.rs` | 14 | Program entry |
-| `src/lib.rs` | 16 | Module list |
-| `src/engine.rs` | 307 | Startup sequence, main loop, state recorder. Exports `E_EngineShutdown`, `I_PureRandom` |
-| `src/bridge.rs` | 185 | Declares and wraps the C++ functions of `cpp/src/e_bridge.cc` |
+| `src/lib.rs` | 20 | Module list |
+| `src/engine.rs` | 409 | Startup sequence, main loop, state recorder, runs demos. Exports `E_EngineShutdown`, `I_PureRandom` |
+| `src/bridge.rs` | 276 | Declares and wraps the C++ functions of `cpp/src/e_bridge.cc` |
 | `src/args.rs` | 279 | Command line and response files. Exports `M_CheckParm`, `M_GetParm`, `M_CheckBooleanParm`, `M_GetArgument`, `M_GetArgCount` |
-| `src/settings.rs` | 258 | Applies options to the settings, decides what to start |
+| `src/settings.rs` | 255 | Applies options to the settings, decides what to start |
 | `src/directories.rs` | 109 | Finds the home, game, cache and save directories |
 | `src/game_files.rs` | 214 | Finds the IWAD, `edge.wad` and `edgeds.wad`, lists the files to load |
 | `src/path.rs` | 70 | Path functions on bytes |
 | `src/c_text.rs` | 48 | `atoi` and C strings |
 | `src/logger.rs` | 57 | Backend of the `log` crate: sends messages to the console and the log files |
-| `src/random.rs` | 173 | Random numbers. Exports `M_Random`, `P_Random` and related functions |
-| `tests/args.rs`, `c_text.rs`, `directories.rs`, `game_files.rs`, `path.rs`, `random.rs`, `settings.rs` | | Unit tests for the files of the same name in `src/` |
+| `src/random.rs` | 193 | Random numbers. Exports `M_Random`, `P_Random` and related functions |
+| `src/node_builder.rs` | 67 | Connects `edge-bsp-gen` to the engine. Exports `GB_BuildNodes` |
+| `src/coal.rs` | 100 | Connects `edge-coal` to `cpp/src/vm_rust.cc`. Exports `coal_create`, `coal_compile`, `coal_execute` and related functions |
+| `src/demo.rs` | 295 | Connects `edge-demo` to the game in C++ |
+| `src/demo_options.rs` | 67 | The options `-record`, `-record-format` and `-playdemo` |
+| `tests/args.rs`, `c_text.rs`, `demo_options.rs`, `directories.rs`, `game_files.rs`, `path.rs`, `random.rs`, `settings.rs` | | Unit tests for the files of the same name in `src/` |
 | `tests/common/mod.rs` | | Helpers for the unit tests |
 | `tests/gameplay.rs`, `tests/gameplay/*.txt` | | Compares 2,100 tics on each of four maps with recorded checksums |
 | `tests/demos.rs`, `tests/demos/*.txt` | | Records and plays demos, and plays four which were recorded by hand |
@@ -334,16 +335,22 @@ Startup, command line, main loop and random numbers. Everything here is already 
 | `raw_filename_c` | `src/game_files.rs:32` | File to load | `filename`, `kind` |
 | `MainWads` | `src/game_files.rs:49` | The WADs loaded first | `iwad`, `edge_wad`, `definitions_wad` |
 | `Random` | `src/random.rs:38` | Two independent random sequences | `m_index`, `p_index`, `p_step` |
-| `StateRecorder` | `src/engine.rs:246` | Writes the checksum of each tic | `file`, `remaining` |
+| `StateRecorder` | `src/engine.rs:348` | Writes the checksum of each tic | `file`, `remaining` |
+| `Recorders` | `src/engine.rs:304` | What the command line asks to record or to play | `state`, `demo` |
+| `bridge_command_t` | `src/bridge.rs:21` | What a player does in the next tic; same layout as in `cpp/src/e_bridge.cc` | `player`, `is_bot`, `angleturn`, `mlookturn`, `forwardmove`, `sidemove`, `upwardmove`, `buttons`, `extbuttons` |
+| `bridge_level_t` | `src/bridge.rs:37` | Options of the current level; same layout as in `cpp/src/e_bridge.cc` | `flags`, `skill`, `deathmatch`, `aggression`, `goobers` |
+| `DemoOptions` | `src/demo_options.rs:14` | What to do with a demo (enum) | `Record`, `Play` |
+| `BridgeGameAdapter` | `src/demo.rs:22` | The game in C++, as `edge-demo` sees it | `files`, `seed` |
+| `Playback` | `src/demo.rs:250` | A demo to be played, and what starts its game | `demo`, `level`, `bots`, `sound` |
 
 ## 2. Engine core
 
 What is left of the main program after startup and the main loop moved to Rust, plus the small helpers and global declarations which every engine file uses.
 
-21 files, 4,017 lines.
+21 files, 4,335 lines.
 
-- **Uses:** Renderer (21), Game flow and input (17), DDF definitions (13), WAD and resources (12), Platform layer (11), Menus and settings (11), Console (11), Sound and music (9), World and play simulation (8), HUD and automap (7), Networking (4), EPI library (4), COAL bindings (3), Savegames (2), RTS scripts (2)
-- **Used by:** Renderer (14), Menus and settings (11), World and play simulation (10), WAD and resources (8), Game flow and input (7), Savegames (5), RTS scripts (5), Console (5), Platform layer (3), HUD and automap (3), DDF definitions (3), Sound and music (3), COAL bindings (1), Networking (1)
+- **Uses:** Game flow and input (22), Renderer (21), World and play simulation (14), DDF definitions (13), WAD and resources (12), Platform layer (12), Menus and settings (11), Console (11), Sound and music (9), HUD and automap (7), Networking (5), EPI library (4), COAL bindings (3), RTS scripts (3), Savegames (2)
+- **Used by:** Renderer (14), Menus and settings (11), World and play simulation (10), Game flow and input (7), WAD and resources (6), Savegames (5), RTS scripts (5), Console (5), Platform layer (3), HUD and automap (3), DDF definitions (3), Sound and music (3), COAL bindings (1), Networking (1)
 
 ### Files
 
@@ -352,12 +359,12 @@ What is left of the main program after startup and the main loop moved to Rust, 
 | `cpp/src/dm_defs.h` | 243 | Game-wide constants, game state, skill, game flags |
 | `cpp/src/dm_state.h` | 191 | Declarations of the global game state |
 | `cpp/src/dstrings.h` | 59 | Fixed strings |
-| `cpp/src/e_bridge.cc` | 594 | C functions called by Rust, plus the globals left over from `e_main.cc` |
+| `cpp/src/e_bridge.cc` | 753 | C functions called by Rust, plus the globals left over from `e_main.cc` |
 | `cpp/src/e_display.cc` | 425 | Draws each frame, title screen, startup progress bar |
 | `cpp/src/e_main.h` | 67 | Application state flags and shared startup globals |
 | `cpp/src/e_search.h` | 178 | `QSORT` macro |
 | `cpp/src/e_splash.cc` | 649 | Old animated splash screen *(not compiled)* |
-| `cpp/src/e_statehash.cc`, `.h` | 114 | Per-tic checksum of the game state, for `tests/gameplay.rs` |
+| `cpp/src/e_statehash.cc`, `.h` | 273 | Per-tic checksum of the game state, for `tests/gameplay.rs` and demos: objects, sectors, lines and what they move, players and scripts |
 | `cpp/src/i_defs.h` | 30 | Header included first by every engine file |
 | `cpp/src/m_argv.h` | 48 | Declares the command-line functions, now in `src/args.rs` |
 | `cpp/src/m_bbox.cc`, `.h` | 127 | Bounding boxes stored as `float[4]` |
@@ -371,7 +378,9 @@ What is left of the main program after startup and the main loop moved to Rust, 
 
 | Type | Declared at | Purpose | Fields |
 |---|---|---|---|
-| `bridge_settings_t` | `cpp/src/e_bridge.cc:231` | Settings exchanged with Rust; same layout as in `src/settings.rs` | `global_flags`, `SCREENWIDTH`, `SCREENHEIGHT`, `SCREENBITS`, `sprite_kludge`, `screenshot_rate`, `use_dlights`, `g_aggression`, `ddf_strict`, `ddf_lax`, `ddf_quiet`, `FULLSCREEN`, `rotatemap`, `nosound`, `nomusic`, `nocdmusic`, `singletics`, `autoquickload` |
+| `bridge_settings_t` | `cpp/src/e_bridge.cc:232` | Settings exchanged with Rust; same layout as in `src/settings.rs` | `global_flags`, `SCREENWIDTH`, `SCREENHEIGHT`, `SCREENBITS`, `sprite_kludge`, `screenshot_rate`, `use_dlights`, `g_aggression`, `ddf_strict`, `ddf_lax`, `ddf_quiet`, `FULLSCREEN`, `rotatemap`, `nosound`, `nomusic`, `nocdmusic`, `singletics`, `autoquickload` |
+| `bridge_command_t` | `cpp/src/e_bridge.cc:257` | What a player does in the next tic; same layout as in `src/bridge.rs` | `player`, `is_bot`, `angleturn`, `mlookturn`, `forwardmove`, `sidemove`, `upwardmove`, `buttons`, `extbuttons` |
+| `bridge_level_t` | `cpp/src/e_bridge.cc:269` | Options of the current level; same layout as in `src/bridge.rs` | `flags`, `skill`, `deathmatch`, `aggression`, `goobers` |
 | `startup_progress_c` | `cpp/src/e_display.cc:71` | Startup progress bar | `perc`, `g_step`, `g_size`, `g_total`, `l_step`, `l_total` |
 | `star_info_t` | `cpp/src/e_splash.cc:35` | Star of the old splash screen | `x`, `y`, `t`, `size`, `r`, `g`, `b` |
 | `gameflags_t` | `cpp/src/dm_defs.h:97` | Gameplay options; same layout as in `src/settings.rs` | `nomonsters`, `fastparm`, `respawn`, `res_respawn`, `itemrespawn`, `true3dgameplay`, `menu_grav`, `more_blood`, `jump`, `crouch`, `mlook`, `autoaim`, `cheats`, `have_extra`, `limit_zoom`, `shadows`, `halos`, `edge_compat`, `kicking`, `weapon_switch`, `pass_missile`, `team_damage` |
@@ -395,16 +404,16 @@ What is left of the main program after startup and the main loop moved to Rust, 
 
 Everything that talks to the operating system or SDL 1.2, except the audio device (see Sound and music) and sockets (see Networking). `i_system.h` is the interface.
 
-11 files, 2,398 lines.
+11 files, 2,399 lines.
 
 - **Uses:** Sound and music (5), Renderer (4), Menus and settings (3), Engine core (3), Console (3), Networking (2), Game flow and input (2)
-- **Used by:** Engine core (11), Renderer (9), Menus and settings (7), Console (7), Game flow and input (6), Networking (5), COAL bindings (4), HUD and automap (4), WAD and resources (3), World and play simulation (3), Savegames (3), RTS scripts (3), EPI library (3), DDF definitions (3), Sound and music (3), Timidity (2)
+- **Used by:** Engine core (12), Renderer (9), Menus and settings (7), Console (7), Game flow and input (6), Networking (5), COAL bindings (4), HUD and automap (4), WAD and resources (3), World and play simulation (3), Savegames (3), RTS scripts (3), EPI library (3), DDF definitions (3), Sound and music (3), Timidity (2)
 
 ### Files
 
 | File | Lines | Contents |
 |---|---:|---|
-| `cpp/src/i_ctrl.cc` | 636 | SDL keyboard, mouse and joystick events |
+| `cpp/src/i_ctrl.cc` | 637 | SDL keyboard, mouse and joystick events |
 | `cpp/src/i_defs_gl.h` | 53 | OpenGL/GLEW include |
 | `cpp/src/i_local.h` | 34 | Declarations shared by the platform files |
 | `cpp/src/i_sdlinc.h` | 41 | SDL include |
@@ -660,9 +669,9 @@ Many classes are inline in the headers, and other components derive from them (`
 
 Finds, caches and interprets the contents of WAD files, and calls the node builder, whose results are kept in the cache directory as `.gwa` files.
 
-15 files, 6,029 lines.
+14 files, 5,741 lines.
 
-- **Uses:** DDF definitions (26), EPI library (16), Renderer (14), Engine core (8), World and play simulation (5), glBSP (5), Platform layer (3), Menus and settings (3), RTS scripts (2), COAL bindings (1), Console (1)
+- **Uses:** DDF definitions (26), EPI library (16), Renderer (14), Engine core (6), World and play simulation (5), Platform layer (3), Menus and settings (3), RTS scripts (2), COAL bindings (1), Console (1)
 - **Used by:** Renderer (14), Engine core (12), World and play simulation (9), Console (8), COAL bindings (3), Game flow and input (2), Sound and music (2), Menus and settings (1)
 
 ### Files
@@ -671,7 +680,7 @@ Finds, caches and interprets the contents of WAD files, and calls the node build
 |---|---:|---|
 | `cpp/src/dm_data.h` | 169 | Line/sector flags, lump order, patch format |
 | `cpp/src/dm_structs.h` | 283 | On-disk WAD structures |
-| `cpp/src/l_glbsp.cc`, `.h` | 324 | Calls glBSP |
+| `cpp/src/l_glbsp.h` | 36 | Declares the node builder, now in `crates/edge-bsp-gen` and `src/node_builder.rs` |
 | `cpp/src/tinybsp.cc` | 980 | Small BSP node builder *(not compiled)* |
 | `cpp/src/w_flat.cc`, `.h` | 478 | Flats, animation sequences |
 | `cpp/src/w_model.cc`, `.h` | 279 | MD2 models and skins |
@@ -932,7 +941,7 @@ Builds GL nodes for a WAD and writes them to a GWA file. Plain C, no dependency 
 24 files, 11,532 lines.
 
 - **Uses:** nothing
-- **Used by:** WAD and resources (5)
+- **Used by:** before the move, WAD and resources (5)
 
 ### Files
 
@@ -1016,7 +1025,7 @@ A small script language derived from QuakeC: compiler and bytecode interpreter. 
 9 files, 4,068 lines.
 
 - **Uses:** nothing
-- **Used by:** COAL bindings (1)
+- **Used by:** before the move, COAL bindings (1)
 
 ### Files
 
@@ -1068,22 +1077,29 @@ Script values are `double`. Strings are offsets into string memory. Global, stri
 
 Functions that COAL scripts can call. The HUD itself is a script: `coal_api.ec` and `coal_hud.ec` in `data/doom/`.
 
-4 files, 1,815 lines.
+6 files, 2,019 lines.
 
-- **Uses:** HUD and automap (24), Game flow and input (6), DDF definitions (5), Platform layer (4), WAD and resources (3), EPI library (3), Renderer (2), Menus and settings (2), Engine core (1), COAL virtual machine (1), Sound and music (1)
+- **Uses:** HUD and automap (24), Game flow and input (6), DDF definitions (5), Platform layer (4), WAD and resources (3), EPI library (3), Renderer (2), Menus and settings (2), Engine core (1), Sound and music (1)
 - **Used by:** Engine core (3), WAD and resources (1), Game flow and input (1)
 
 ### Files
 
 | File | Lines | Contents |
 |---|---:|---|
-| `cpp/src/vm_coal.cc`, `.h` | 444 | Creates the VM, maths and utility functions, loads scripts |
+| `cpp/src/vm_coal.cc`, `.h` | 426 | Creates the VM, maths and utility functions, loads scripts |
 | `cpp/src/vm_hud.cc` | 603 | HUD functions for scripts, draws the HUD |
 | `cpp/src/vm_player.cc` | 768 | Player query functions for scripts |
+| `cpp/src/vm_rust.cc`, `.h` | 222 | `vm_c`, which forwards to the virtual machine in Rust through `src/coal.rs` |
 
 ### Main data
 
 One virtual machine, `ui_vm`. The native functions have the form `void f(coal::vm_c *vm, int argc)`.
+
+### Structures and classes
+
+| Type | Declared at | Purpose | Fields |
+|---|---|---|---|
+| `vm_c` | `cpp/src/vm_rust.h:32` | The virtual machine as C++ sees it | `service`, `call` |
 
 ## 12. World and play simulation
 
@@ -1094,7 +1110,7 @@ The game world and everything that moves in it. This is the largest component an
 30 files, 25,682 lines.
 
 - **Uses:** DDF definitions (30), Game flow and input (28), Renderer (16), Engine core (10), WAD and resources (9), EPI library (9), RTS scripts (5), Sound and music (5), Platform layer (3), Menus and settings (3), HUD and automap (3), Console (3), Networking (2)
-- **Used by:** DDF definitions (118), Savegames (39), Game flow and input (33), RTS scripts (18), Renderer (12), Menus and settings (8), Engine core (8), WAD and resources (5), HUD and automap (4), Console (4), Sound and music (2)
+- **Used by:** DDF definitions (118), Savegames (39), Game flow and input (33), RTS scripts (18), Engine core (14), Renderer (12), Menus and settings (8), WAD and resources (5), HUD and automap (4), Console (4), Sound and music (2)
 
 ### Files
 
@@ -1207,7 +1223,7 @@ Radius trigger scripts (`rscript.rts` and WAD lumps): map scripts started by pos
 6 files, 5,280 lines.
 
 - **Uses:** World and play simulation (18), DDF definitions (16), HUD and automap (13), Game flow and input (11), Renderer (6), Engine core (5), EPI library (4), Platform layer (3), Sound and music (3), Savegames (2), Menus and settings (2), Console (1)
-- **Used by:** Savegames (6), Game flow and input (6), World and play simulation (5), WAD and resources (2), Engine core (2), Menus and settings (1)
+- **Used by:** Savegames (6), Game flow and input (6), World and play simulation (5), Engine core (3), WAD and resources (2), Menus and settings (1)
 
 ### Files
 
@@ -1326,7 +1342,7 @@ Starts and ends levels, manages players, turns input into player commands, and s
 12 files, 6,280 lines.
 
 - **Uses:** World and play simulation (33), Savegames (23), HUD and automap (23), DDF definitions (15), Renderer (10), Menus and settings (7), Engine core (7), RTS scripts (6), Platform layer (6), Sound and music (6), Console (5), Networking (3), EPI library (3), WAD and resources (2), COAL bindings (1)
-- **Used by:** Menus and settings (61), World and play simulation (28), Engine core (17), Console (13), RTS scripts (11), Savegames (7), COAL bindings (6), HUD and automap (6), Sound and music (5), Renderer (4), Networking (4), Platform layer (2)
+- **Used by:** Menus and settings (61), World and play simulation (28), Engine core (22), Console (13), RTS scripts (11), Savegames (7), COAL bindings (6), HUD and automap (6), Sound and music (5), Renderer (4), Networking (4), Platform layer (2)
 
 ### Files
 
@@ -1383,10 +1399,10 @@ Starts and ends levels, manages players, turns input into player commands, and s
 
 Schedules game tics. Multiplayer over a network does not work in this version: socket startup is an empty function, both link files are disabled, and nothing ever sets `netgame`. Only `n_network.cc` has an effect.
 
-10 files, 1,834 lines.
+10 files, 1,850 lines.
 
 - **Uses:** Platform layer (5), Game flow and input (4), DDF definitions (2), Menus and settings (1), Engine core (1), Console (1)
-- **Used by:** Menus and settings (4), Engine core (4), Game flow and input (3), World and play simulation (2), Platform layer (2), HUD and automap (1), Console (1)
+- **Used by:** Engine core (5), Menus and settings (4), Game flow and input (3), World and play simulation (2), Platform layer (2), HUD and automap (1), Console (1)
 
 ### Files
 
@@ -1394,7 +1410,7 @@ Schedules game tics. Multiplayer over a network does not work in this version: s
 |---|---:|---|
 | `cpp/src/i_net.cc`, `.h` | 576 | Address handling; the socket startup is disabled |
 | `cpp/src/n_bcast.cc`, `.h` | 209 | UDP broadcast link *(disabled with `#if 0`)* |
-| `cpp/src/n_network.cc`, `.h` | 532 | Tic scheduling, ticcmd distribution, `N_TryRunTics` |
+| `cpp/src/n_network.cc`, `.h` | 548 | Tic scheduling, ticcmd distribution, `N_TryRunTics`, and `N_NextTiccmd` for demos |
 | `cpp/src/n_reliable.cc`, `.h` | 399 | TCP link *(disabled with `#if 0`)* |
 | `cpp/src/unx_net.cc` | 94 | Linux socket helpers |
 | `cpp/src/w32_net.cc` | 24 | Win32 socket helpers *(not compiled)* |
@@ -1676,3 +1692,27 @@ The current song, `voice[]`, `channel[]` and the tone banks are global.
 | `docs/tech/` | Older design notes: savegames, demos, networking, coding style |
 
 The Linux build links with the system versions of SDL 1.2 (sdl12-compat), OpenGL, GLEW, libpng, libjpeg, zlib, vorbisfile, vorbis and ogg.
+
+## 22. Rust crates
+
+Each crate in `crates/` covers one topic, see the [coding standards](coding-standards.md#crates). *Files* and *Lines* count `src/` only, without the tests. Fields of the game world are described in [data-structures.md](data-structures.md).
+
+259 files, 27,470 lines.
+
+| Crate | Files | Lines | Contents | Depends on | In use |
+|---|---:|---:|---|---|---|
+| `edge-automap` | 7 | 594 | The level as the automap knows it, what is shown, and its window. No drawing or keys | `edge-bsp`, `edge-core` | No |
+| `edge-boom` | 4 | 108 | Adds the definitions in Boom's `ANIMATED` and `SWITCHES` lumps | `edge-core` | No |
+| `edge-bsp` | 12 | 757 | The fixed shape of a level: lines, segs, subsectors and nodes | `edge-core` | No |
+| `edge-bsp-gen` | 30 | 3,557 | Builds GL nodes and writes GWA files. Replaces [glBSP](#9-glbsp) | | **Yes,** through `src/node_builder.rs` |
+| `edge-coal` | 15 | 2,740 | Compiles and runs COAL scripts. Replaces the [COAL virtual machine](#10-coal-virtual-machine) | | **Yes,** through `src/coal.rs` |
+| `edge-core` | 45 | 5,193 | Models of the definitions and scripts, and the events of the simulation | | No |
+| `edge-ddf` | 36 | 5,830 | Parses DDF and turns it into models | `edge-core`, `edge-parse` | No |
+| `edge-demo` | 19 | 975 | Records and plays demos, in text and binary files | | **Yes,** through `src/demo.rs` |
+| `edge-hud` | 5 | 449 | The players as the status bar knows them | `edge-core`, `edge-parse` | No |
+| `edge-lump` | 19 | 1,070 | Finds and reads lumps in WADs | | No |
+| `edge-parse` | 15 | 978 | What the parsers of DDF and RTS share | `edge-core` | No |
+| `edge-playsim` | 15 | 2,559 | Objects, sectors, lines and players as the simulation knows them. No movement or rules yet | `edge-core` | No |
+| `edge-renderer` | 13 | 781 | The same as the renderer knows them, and its state for savegames. No drawing | `edge-core` | No |
+| `edge-rts` | 19 | 1,685 | Parses RTS into typed scripts. Does not run them | `edge-core`, `edge-parse` | No |
+| `edge-sfx` | 5 | 194 | Objects which make a sound. No mixer | `edge-core` | No |

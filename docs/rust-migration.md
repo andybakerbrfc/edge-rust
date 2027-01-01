@@ -2,12 +2,13 @@
 
 A plan for moving every component of EDGE from C++ to Rust, in an order that keeps the game playable and testable after every step.
 The components, files and data structures are listed in [edge-components.md](edge-components.md).
-A proposed architecture for the Rust code, not yet adopted, is described in [archi-ports.md](archi-ports.md).
+The architecture of the Rust code is a study in [archi-ports.md](archi-ports.md). What has been adopted of it, one crate for each topic with ports and adapters, is in the [coding standards](coding-standards.md#crates).
+The work of 1 January 2027, with its open questions, is in [rust-migration-20270101.md](rust-migration-20270101.md).
 
 ## Summary
 
-- **Starting point.** Startup, command line, main loop and random numbers are in Rust (2,019 lines). About 156,000 lines of C and C++ remain, some of which is unused and need not be ported (step 0).
-- **One problem comes first.** The gameplay tests depend on GCC's `-ffast-math`, which Rust does not have. Even a perfect port of the simulation would fail them. The C++ simulation has to be switched to standard floating point, and the reference recordings renewed, before it is ported (step 0).
+- **State on 1 January 2027.** Startup, command line, main loop, random numbers, the node builder, COAL and the recording of demos are in Rust, and the engine uses them. Step 1 is done. Crates for lumps, DDF, RTS and the data of the game world exist, but the engine does not use them yet. About 140,000 lines of C and C++ remain, of 156,000 before step 1. Some of them are unused and need not be ported (step 0).
+- **One problem comes first.** The gameplay tests depend on GCC's `-ffast-math`, which Rust does not have. Even a perfect port of the simulation would fail them. The C++ simulation has to be switched to standard floating point, and the reference recordings renewed, before it is ported (step 0). This is not done yet.
 - **Order.** Self-contained parts first, then WAD and DDF loading, then the simulation, then everything around it, and SDL and OpenGL last.
 - **Method.** Port one file at a time behind the existing function names. Keep the data layout shared with C++ until the last C++ user of a structure is gone. Only then replace pointers with safe Rust types.
 
@@ -26,7 +27,7 @@ Still open:
 | | Question | Recommendation |
 |---|---|---|
 | 1 | `README.md` and `src/lib.rs` say that sound, input and rendering stay in C++. This plan moves them too. | Update both when step 7 starts |
-| 2 | Accept new reference recordings made with standard floating point? | Yes, see [Floating point](#floating-point) |
+| 2 | Accept new reference recordings made with standard floating point? | Yes, see [Floating point](#floating-point). Before step 2, so that all later steps are compared with the final recordings |
 | 3 | Multiplayer over a network does not work in this version. Port the disabled code? | No. Port only the tic scheduling |
 | 4 | Modernise the renderer during the port? | No. Port the OpenGL 1.x calls as they are; change the design afterwards |
 | 5 | Should EDGE ship a SoundFont for `rustysynth`, or must the user install one? | Decide in step 8, after comparing the size and sound of a few files |
@@ -35,7 +36,7 @@ Still open:
 
 The recordings in `tests/gameplay/` were made by a C++ build with `-ffast-math`. This lets GCC reorder and simplify calculations, which changes the last bits of results. It also makes the linker switch on flush-to-zero, where the CPU treats extremely small numbers as zero.
 
-Results of the four gameplay tests with different compiler flags, using a copy of the source tree and GCC 16.2.1:
+Results of the four gameplay tests with different compiler flags, using a copy of the source tree and GCC 16.2.1. They were measured before 1 January 2027, when the checksum got [more contents](#tests) and the recordings were made again with the same flags. *Current recordings* are the older ones here. With the new checksum, a difference may show at an earlier tic.
 
 | Build | Compared with | Result |
 |---|---|---|
@@ -104,7 +105,7 @@ Linux stays the only tested platform during the port, but nothing should make th
 1. **Port one file at a time.** Rust exports the same function names with `#[unsafe(no_mangle)] extern "C"`, and the C++ header declares them in an `extern "C"` block. `m_random.h` and `m_argv.h` already work this way. Functions that use references, overloading, default arguments or `std::string` need a small C++ inline wrapper in the header.
 2. **Translate first, improve later.** Keep function names, order of operations and structure in the first version, so that both can be read side by side. Clean up in a separate commit. The rules for names are in [coding-standards.md](coding-standards.md#names-of-translated-code).
 3. **Test each file** with its own comparison test and the gameplay tests, then delete the C++ file in the same commit.
-4. **Shrink the bridge.** `src/bridge.rs` has 71 functions now. A bridge function goes away when both of its sides are in Rust.
+4. **Shrink the bridge.** `src/bridge.rs` declares 80 C++ functions now, 9 more than before step 1: 6 for demos, 2 for the node builder and 1 to shut down the system. A bridge function goes away when both of its sides are in Rust.
 
 ### Sharing data with C++
 
@@ -136,7 +137,12 @@ The world is a graph of pointers that the simulation, renderer, savegames, scrip
 
 ## Tests
 
-The four gameplay tests are the main protection, but each plays only one minute of one standard map with bots. Measured with `gcov`, together they run 53% of the lines of the simulation:
+There are two kinds of tests with the whole game. Both compare a checksum of the game state after every tic:
+
+- **Gameplay tests** (`tests/gameplay.rs`): four recordings made with the original C++ program. Each plays one minute of one standard map with bots.
+- **Demos** (`tests/demos.rs`): four games played by hand on MAP01, MAP07, E2M1 and E2M8, 26,451 tics in total. They were recorded with the current program, not with the original one, so they protect against changes from now on. `-record` and `-playdemo` make and play more of them, see the [README](../README.md#demos).
+
+The gameplay tests together run 53% of the lines of the simulation. This was measured with `gcov` before the demos existed, and what the demos add has not been measured:
 
 | Component | Lines run | | Simulation file | Lines run |
 |---|---:|---|---|---:|
@@ -156,58 +162,62 @@ The four gameplay tests are the main protection, but each plays only one minute 
 | Timidity | 0% | | `p_forces.cc` | 5% |
 | glBSP | not measured | | `p_telept.cc` | 0% |
 
-Of the 105 functions in `p_action.cc`, 65 never run. Teleporters are not tested at all. Code that runs in the renderer, menus and so on is also not *checked* by these tests, which only compare the game state.
+Of the 105 functions in `p_action.cc`, 65 never run in the gameplay tests, and neither do teleporters. Code that runs in the renderer, menus and so on is also not *checked* by these tests, which only compare the game state.
 
 Add the following before the step that needs them. In every case the reference is recorded from the C++ code and stored in `tests/`. Unit tests follow the [coding standards](coding-standards.md#unit-tests).
 
-| Test | Compares | For step |
-|---|---|---|
-| Node builder | Output files byte by byte: GWA for a set of WADs | 1 |
-| COAL | Bytecode listing and results of test scripts | 1 |
-| WAD directory | Name, size, kind, order and checksum of every lump | 2 |
-| Definitions | Text dump of all DDF lists and states, for `edgeds.wad` alone and with modified DDF, TNT and Plutonia | 3 |
-| More gameplay | Longer recordings on more maps, with doors, lifts, crushers, teleporters, switches, the boss brain, extrafloors, BOOM line types and RTS scripts | 4 |
-| Checksum of more state | Movers, lights, buttons, weapon states and triggers. Today only sector heights and light, objects, and player health, armour and ammo are included | 4 |
-| Savegames | Save, load, continue, and compare with an uninterrupted game, also across a hub | 6 |
-| Sound | Mixer output for fixed input | 8 |
-| Pictures | Screenshots at fixed tics, with a small tolerance | 9 |
+| Test | Compares | For step | Status |
+|---|---|---|---|
+| Node builder | Output files byte by byte: GWA for a set of WADs | 1 | Done, with hashes of the files: `crates/edge-bsp-gen/tests/matches_cpp.rs` |
+| COAL | Results and error messages of test scripts | 1 | Done: `crates/edge-coal/tests/matches_cpp.rs`. The bytecode was compared once, without a permanent test |
+| WAD directory | Name, size, kind, order and checksum of every lump | 2 | |
+| Definitions | Text dump of all DDF lists and states, for `edgeds.wad` alone and with modified DDF, TNT and Plutonia | 3 | |
+| More gameplay | Longer recordings on more maps, with doors, lifts, crushers, teleporters, switches, the boss brain, extrafloors, BOOM line types and RTS scripts | 4 | Started with the four demos. Which of these they contain has not been checked |
+| Checksum of more state | Movers, lights, buttons, weapon states and triggers, in addition to objects, sector heights and light, and the health, armour and ammo of players | 4 | Done, except the timers of lights and the forces. It also has keys, powers and lines |
+| Savegames | Save, load, continue, and compare with an uninterrupted game, also across a hub | 6 | |
+| Sound | Mixer output for fixed input | 8 | |
+| Pictures | Screenshots at fixed tics, with a small tolerance | 9 | |
+
+When the contents of the checksum change, the gameplay recordings must be made again with the original C++ program (the first commit), and the demos must be converted or recorded again. The checksum must not contain what the renderer writes, such as `MLF_Mapped`, because that depends on the size of the screen.
 
 Game data with a restrictive licence cannot be stored in the repository. Use the existing approach of environment variables, and [Freedoom](https://freedoom.github.io/) for tests that should run anywhere.
 
 ## Steps
 
-*Lines* are the size of the C++ files including headers and comments, from [edge-components.md](edge-components.md).
+*Lines* are the size of the C++ files on 31 December 2026, before step 1, including headers and comments. The current sizes are in [edge-components.md](edge-components.md).
 
-| Step | Contents | Lines | Can change gameplay |
-|---:|---|---:|---|
-| 0 | Preparation | | Yes, once and on purpose |
-| 1 | glBSP, COAL | 15,600 | glBSP |
-| 2 | WAD and resources | 6,029 | Yes |
-| 3 | DDF definitions | 19,616 | Yes |
-| 4 | World and play simulation | 25,682 | **Yes, the most** |
-| 5 | RTS scripts | 5,280 | Yes |
-| 6 | Savegames | 7,542 | After loading |
-| 7 | Game flow and input, networking | 8,114 | Yes |
-| 8 | Sound and music, replacing Timidity | 13,678 (8,385 of them replaced) | No |
-| 9 | Renderer | 16,454 | Hardly, see step 9 |
-| 10 | HUD, automap, COAL bindings, console, menus | 14,168 | No |
-| 11 | Platform layer | 2,398 | Input only |
-| 12 | Remove C++, EPI and the engine core | 21,226 | No |
+| Step | Contents | Lines | Can change gameplay | Status |
+|---:|---|---:|---|---|
+| 0 | Preparation | | Yes, once and on purpose | Started |
+| 1 | glBSP, COAL | 15,600 | glBSP | **Done** |
+| 2 | WAD and resources | 6,029 | Yes | Crate started, not in use |
+| 3 | DDF definitions | 19,616 | Yes | Crate started, not in use |
+| 4 | World and play simulation | 25,682 | **Yes, the most** | Data only, not in use |
+| 5 | RTS scripts | 5,280 | Yes | Crate started, not in use |
+| 6 | Savegames | 7,542 | After loading | State of the renderer only |
+| 7 | Game flow and input, networking | 8,114 | Yes | Demos only |
+| 8 | Sound and music, replacing Timidity | 13,678 (8,385 of them replaced) | No | Data of sounds only, not in use |
+| 9 | Renderer | 16,454 | Hardly, see step 9 | Data only, not in use |
+| 10 | HUD, automap, COAL bindings, console, menus | 14,168 | No | COAL machine in use. Data of status bar and automap only |
+| 11 | Platform layer | 2,398 | Input only | |
+| 12 | Remove C++, EPI and the engine core | 21,226 | No | |
 
 ### Step 0: Preparation
 
-1. Commit the current work. The Rust startup code and the gameplay tests are not in Git yet, and every later step depends on them.
+**Started.** Items 1 and part of 6 are done. The flags are unchanged and the unused files are still there.
+
+1. **Done:** commit the Rust startup code and the gameplay tests, as every later step depends on them.
 2. Remove `-ffast-math` from the C++ flags and from the link step in `build.rs`. `-fno-math-errno` can stay.
-3. Record the four reference files again and commit them together with the change of flags, as the only behaviour change in the history.
+3. Record the four reference files again and commit them together with the change of flags, as the only behaviour change in the history. The demos in `tests/demos/` contain checksums too, and playing one stops at the first difference, so record them again as well.
 4. Run the new recordings at `-O0` and `-O3` as well, to confirm that they do not depend on the optimisation level.
 5. Delete the code that no platform uses: `fxp_*`, `pri_heap`, `e_splash.cc`, `r_camera`, `s_humid`, `sv_dump.cc`, `tinybsp.cc`, `unx_main.cc`, and `cpp/contrib/`. With decision 3 also `n_bcast.cc` and `n_reliable.cc`. Check for remaining `#include` lines first. Keep the Windows and macOS files.
-6. Extend the gameplay tests (see above).
+6. Extend the gameplay tests (see [Tests](#tests)). The checksum has more contents and there are four demos. Recordings of the missing features are still needed.
 
 **Done when** the tests pass with the new recordings at every optimisation level.
 
 ### Step 1: glBSP and COAL
 
-**Done.** See [Objectives 01/01/2027](rust-migration-20270101.md#status) for the result.
+**Done.** The engine uses both crates, through `src/node_builder.rs` and `src/coal.rs`, and the two C++ folders are deleted. See [Objectives 01/01/2027](rust-migration-20270101.md#status) for the result, and [Differences of step 1](rust-migration-20270101.md#differences-of-step-1) for the few cases with damaged WADs and unusual scripts which differ from C++.
 
 These use nothing from the engine and have small interfaces (5 functions and 1), so they are the best place to settle the working method. Port them in this order.
 
@@ -217,7 +227,7 @@ These use nothing from the engine and have small interfaces (5 functions and 1),
 - Replace linked lists by vectors with indexes, keeping the order. Compressed nodes are not ported, because EDGE never asked for them.
 
 **COAL** (`crates/edge-coal`, was 4,068 lines). `CreateVM` returns a C++ object with virtual functions.
-- Until step 10, keep a small C++ class `vm_c` that forwards to Rust.
+- Until step 10, keep a small C++ class `vm_c` that forwards to Rust. It is in `cpp/src/vm_rust.cc`.
 - Replace the block allocator by vectors, and the two exceptions by `Result`.
 - `powf` is used for the `^` operator. Keep calculating it in `float`.
 
@@ -285,6 +295,7 @@ If a test fails, record the state checksum per object instead of per tic, and co
 - The function pointer and `void *` in `rts_state_t` become one enum with the data of each action, for example `Action::MoveSector { tag, value, .. }`. The 27 `s_..._t` structures become its variants.
 - Savegames store the current state of a trigger as its position in the script. Give each state an index.
 - Tips and menus draw through the HUD, which is still C++ here.
+- **Tests.** The checksum now has the state of each script, but the gameplay recordings and the demos in `tests/demos/` have no scripts. Record some first.
 
 **Done when** the gameplay tests with scripts pass.
 
@@ -312,7 +323,7 @@ If a test fails, record the state checksum per object instead of per tic, and co
 - With this step the whole tic, from player command to checksum, runs in Rust.
 - `gameaction`, `gamestate` and `players[]` become fields of one `Game` structure. Exported functions serve the remaining C++ code.
 - The joystick curve in `e_input.cc` uses `powf`. This affects input only, not recorded games.
-- Port only the tic scheduling from `n_network.cc`. The old code for demos was removed long ago, so there is nothing to port for them. New code in `edge-demo` records and plays demos for tests.
+- Port only the tic scheduling from `n_network.cc`. The old code for demos was removed long ago, so there is nothing to port for them. New code in `crates/edge-demo/`, connected by `src/demo.rs`, records and plays demos for tests. It reads and replaces the commands of the players through the bridge, which goes away with this step.
 
 **Done when** the gameplay tests pass without any C++ in the tic, apart from calls to sound, drawing and menus.
 
@@ -320,8 +331,10 @@ If a test fails, record the state checksum per object instead of per tic, and co
 
 `src/audio/`: `s_blit.cc`, `s_cache.cc`, `s_sound.cc`, `s_music.cc`, `s_ogg.cc`, then a `rustysynth` player instead of `s_timid.cc` and `timidity/`. `w32_mus.cc` follows when the Windows version is restored.
 
+- **Started:** `crates/edge-sfx/` has `Sobj`, an object which makes a sound, with its position. It follows the events of the simulation. The engine does not use it yet. Choosing and mixing the channels is missing.
+- **The simulation chooses between the variants of a sound** with `M_Random`, and the event names the chosen one, see [data-structures.md](data-structures.md#sounds). Keep this until the comparison with C++ is complete, because bots use the same random numbers.
 - The mixer state goes into one `Mutex<Mixer>` that the audio callback locks. It replaces `I_LockAudio`.
-- Playing sounds hold a pointer to the position of an object, which is dangerous when the object is removed. Copy the position into the mixer once per tic, and stop using pointers.
+- Playing sounds hold a pointer to the position of an object, which is dangerous when the object is removed. Copy the position into the mixer once per tic, and stop using pointers. `Sobj` has such a copy, updated by events.
 - Read WAV with the ported loader, since it supports ADPCM. For OGG use `lewton`; its output may differ slightly from libvorbis.
 - **MUS** is the format of the original Doom music, so it is needed on every platform. `mus_2_midi.cc` converts it to MIDI, which `rustysynth` needs as well. Port it, and check that it gives identical MIDI files.
 - **MIDI: `rustysynth`** (MIT licence, pure Rust, so the same on every platform). It fills a buffer with samples, which goes to the existing music queue. `s_timid.cc` is the only file that calls Timidity, so the change is limited to this file and its setting (`timidity_quiet` in `edge.cfg`, *Timidity Factor* in the menu), which becomes a volume setting or goes away.
@@ -334,6 +347,7 @@ If a test fails, record the state checksum per object instead of per tic, and co
 
 `src/render/`: images first (`r_image`, `r_doomtex`, `r_texgl`, `r_colormap`), then `r_units`, `r_occlude`, `r_misc`, `r_shader`, `r_sky`, `r_md2`, `r_things`, `r_render`, then effects and wipes.
 
+- **Started:** `crates/edge-renderer/` has `Robj`, `Rsector`, `Rline` and `Rplayer`, what the renderer needs to know of the world, and `RendererState` for savegames. They follow the events of the simulation. The engine does not use them yet, and nothing is drawn.
 - **OpenGL.** The code uses 62 OpenGL functions, nearly all from version 1.x. Create the bindings with `gl_generator` for the *compatibility* profile. `glow` does not offer `glBegin` and the matrix stack.
 - **Libraries.** `png`, `jpeg-decoder` and a small ported Targa reader. JPEG screenshots also need an encoder. Port `image_hq2x.cc` by script, as it is almost entirely a table of cases.
 - **Images are shared.** Surfaces, HUD and menus hold `image_c *`. Keep their addresses fixed until step 12.
@@ -347,8 +361,9 @@ If a test fails, record the state checksum per object instead of per tic, and co
 
 `src/ui/`: `hu_*`, `am_map.cc`, `vm_*`, `con_*`, `m_menu.cc`, `m_option.cc`, `m_netgame.cc`, `m_misc.cc`, `m_cheat.cc`.
 
+- **Started:** `crates/edge-hud/` has `HudPlayer`, what the status bar needs to know of a player. The engine does not use it yet.
 - The automap is a layer of its own. `crates/edge-automap/` has its data and decides what is shown. Drawing and keys are missing.
-- The 93 native COAL functions are registered directly with the Rust VM. The C++ adapter from step 1 goes away.
+- The 93 native COAL functions are registered directly with the Rust VM in `crates/edge-coal/`. The C++ class `vm_c` from step 1 goes away.
 - `cvar_c` holds one value in three forms. Keep that, as the results of converting text to numbers are visible to users. All cvars go into one table.
 - `defaults[]` and the option menus store addresses of global variables. Use functions that read and write a field of `bridge_settings_t`.
 - `edge.cfg` must stay compatible.
@@ -400,7 +415,7 @@ Versions as published on 31 December 2026. Each is optional: a small amount of p
 | PNG | `png` | 0.18.1 |
 | JPEG reading | `jpeg-decoder` | 0.3.2 |
 | JPEG writing (screenshots) | `jpeg-encoder` | 0.7.1 |
-| Checksums | `md-5`, `crc32fast` | 0.11.0 / 1.5.6 |
+| Checksums | `md5` (in use), `crc32fast` | 0.8.1 / 1.5.6 |
 | OGG Vorbis | `lewton` | 0.10.2 |
 | MIDI music, preferred replacement for Timidity | `rustysynth` | 1.3.8 |
 | OpenGL bindings | `gl_generator` | 0.14.0 |
