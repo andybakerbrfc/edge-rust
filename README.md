@@ -8,7 +8,7 @@ one module at a time, without changing the gameplay.
 | Path | Contents |
 |---|---|
 | `src/` | Rust code |
-| `crates/` | Rust crates for single topics: `edge-core` has the models of the game, `edge-boom` adds the definitions in Boom's lumps to them, `edge-lump` finds and reads lumps, `edge-ddf` parses definitions and turns them into models, `edge-rts` parses scripts, and `edge-parse` has what these two parsers share |
+| `crates/` | Rust crates for single topics: `edge-core` has the models of the game and the events of the simulation, `edge-boom` adds the definitions in Boom's lumps to them, `edge-lump` finds and reads lumps, `edge-ddf` parses definitions and turns them into models, `edge-rts` does the same with scripts, and `edge-parse` has what these two parsers share. `edge-bsp` has the fixed shape of a level, and `edge-bsp-gen` builds the nodes for it. `edge-coal` runs the scripts of the status bar. `edge-playsim`, `edge-renderer`, `edge-automap`, `edge-sfx` and `edge-hud` have the rest of the level, its objects and the players, as seen by the simulation, the renderer, the automap, the sound code and the status bar, see [docs/data-structures.md](docs/data-structures.md) |
 | `tests/` | Unit tests, named after the file in `src/` they test, and comparisons with the original C++ |
 | `cpp/` | The remaining C++ code |
 | `build.rs` | Compiles `cpp/` and creates `edge.wad` and `edgeds.wad` |

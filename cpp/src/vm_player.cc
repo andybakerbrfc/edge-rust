@@ -18,7 +18,7 @@
 
 #include "i_defs.h"
 
-#include "coal/coal.h"
+#include "vm_rust.h"
 
 #include "ddf/types.h"
 

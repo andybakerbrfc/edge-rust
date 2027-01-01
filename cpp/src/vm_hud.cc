@@ -18,7 +18,7 @@
 
 #include "i_defs.h"
 
-#include "coal/coal.h"
+#include "vm_rust.h"
 
 #include "ddf/main.h"
 #include "ddf/font.h"
@@ -57,7 +57,7 @@ static float ui_hud_automap_zoom;
 //------------------------------------------------------------------------
 
 
-rgbcol_t VM_VectorToColor(double * v)
+rgbcol_t VM_VectorToColor(const double * v)
 {
 	if (v[0] < 0)
 		return RGB_NO_VALUE;
@@ -179,7 +179,7 @@ static void HD_text_font(coal::vm_c *vm, int argc)
 //
 static void HD_text_color(coal::vm_c *vm, int argc)
 {
-	double * v = vm->AccessParam(0);
+	const double * v = vm->AccessParam(0);
 
 	rgbcol_t color = VM_VectorToColor(v);
 

@@ -1,22 +1,22 @@
 //! Unit tests for `src/service/tokens.rs`.
 
-use crate::common::{error, tip};
+use crate::common::{error, words};
 
 #[test]
 fn texts_and_expressions_are_one_parameter() {
-    assert_eq!(tip("\"a b;c//d\" (x (y z)) e"), ["\"a b;c//d\"", "(x (y z))", "e"]);
+    assert_eq!(words("\"a b;c//d\" (x (y z)) e"), ["\"a b;c//d\"", "(x (y z))", "e"]);
 }
 
 #[test]
 fn text_and_brackets_end_a_parameter() {
-    assert_eq!(tip("\"a\"b (c)d"), ["\"a\"", "b", "(c)", "d"]);
+    assert_eq!(words("\"a\"b (c)d"), ["\"a\"", "b", "(c)", "d"]);
 }
 
 #[test]
 fn comments_end_the_line() {
-    assert_eq!(tip("a;b"), ["a"]);
-    assert_eq!(tip("a//b"), ["a"]);
-    assert_eq!(tip("a/b"), ["a/b"]);
+    assert_eq!(words("a;b"), ["a"]);
+    assert_eq!(words("a//b"), ["a"]);
+    assert_eq!(words("a/b"), ["a/b"]);
 }
 
 #[test]

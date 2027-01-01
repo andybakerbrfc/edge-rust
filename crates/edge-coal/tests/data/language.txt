@@ -1,0 +1,242 @@
+compiled
+compiled
+run numbers
+show 1 401a000000000000
+show 1 4090000000000000
+show 1 3ff6a09e60000000
+show 1 3ff0000000000000
+show 1 bff0000000000000
+show 1 3ff8000000000000
+show 1 4000000000000000
+show 1 401c000000000000
+show 1 3fd5555555555555
+show 1 3fb99999a0000000
+show 1 4170000000000000
+show 1 3ff3333340000000
+show 1 c1e0000000000000
+show 1 4060000000000000
+show 1 c020000000000000
+done
+run conditions
+show 1 3ff0000000000000
+show 1 0
+show 1 0
+show 1 3ff0000000000000
+show 1 3ff0000000000000
+show 1 0
+show 1 3ff0000000000000
+show 1 0
+show 1 3ff0000000000000
+show 1 0
+show 1 3ff0000000000000
+show 1 0
+show 1 3ff0000000000000
+show 1 0
+show 1 3ff0000000000000
+show 1 3ff0000000000000
+show 1 3ff0000000000000
+show 1 3ff0000000000000
+show 1 3ff0000000000000
+show 1 0
+show 1 3ff0000000000000
+show 1 0
+show 1 0
+show 1 3ff0000000000000
+done
+run vectors
+showv 1 3ff8000000000000 3ff0000000000000 4014000000000000
+showv 1 bfe0000000000000 c008000000000000 bff0000000000000
+showv 1 3ff0000000000000 c000000000000000 4010000000000000
+showv 1 3ff0000000000000 c000000000000000 4010000000000000
+showv 1 3fc5555555555555 bfd5555555555555 3fe5555555555555
+show 1 4012000000000000
+showv 1 0 3ff0000000000000 0
+showv 1 0 0 0
+showv 1 0 0 3ff0000000000000
+done
+run texts
+shows 1 "ab11.500000'0.5000 -1.0000 2.0000''1 2 3'"
+shows 1 "line
+line "quoted""
+shows 1 "10000000000.000000"
+shows 1 "0.333333"
+shows 1 "-0.000000"
+shows 1 "kept 1071kept 107"
+done
+run not_a_number
+show 1 3ff0000000000000
+show 1 0
+show 1 0
+show 1 0
+show 1 3ff0000000000000
+show 1 0
+show 1 4000000000000000
+shows 1 "-nan"
+done
+run loops
+show 1 3ff0000000000000
+show 1 4000000000000000
+show 1 4008000000000000
+show 1 4010000000000000
+show 1 4024000000000000
+show 1 4014000000000000
+show 1 bff0000000000000
+show 1 4000000000000000
+shows 1 "three"
+showv 1 0 0 0
+show 1 414baf8000000000
+done
+run nested
+shows 1 "y2"
+shows 1 "z3"
+shows 1 "x'1 -2 4'25"
+showv 1 4052c00000000000 4062c00000000000 406c200000000000
+done
+run pass
+show 1 3ff0000000000000
+show 1 4000000000000000
+show 1 3ff0000000000000
+done
+run zero
+shows 1 "before"
+COAL: Division by zero
+COAL: Stack Trace:
+COAL: 1  zero() at script:159
+stopped
+run endless
+COAL: runaway loop error
+COAL: Stack Trace:
+COAL: 1  endless() at script:160
+stopped
+run deeper
+COAL: stack overflow
+COAL: Stack Trace:
+COAL: 1  deep() at script:162
+COAL: 2  deep() at script:162
+COAL: 3  deep() at script:162
+COAL: 4  deep() at script:162
+COAL: 5  deep() at script:162
+COAL: 6  deep() at script:162
+COAL: 7  deep() at script:162
+COAL: 8  deep() at script:162
+COAL: 9  deep() at script:162
+COAL: 10 deep() at script:162
+COAL: 11 deep() at script:162
+COAL: 12 deep() at script:162
+COAL: 13 deep() at script:162
+COAL: 14 deep() at script:162
+COAL: 15 deep() at script:162
+COAL: 16 deep() at script:162
+COAL: 17 deep() at script:162
+COAL: 18 deep() at script:162
+COAL: 19 deep() at script:162
+COAL: 20 deep() at script:162
+COAL: 21 deep() at script:162
+COAL: 22 deep() at script:162
+COAL: 23 deep() at script:162
+COAL: 24 deep() at script:162
+COAL: 25 deep() at script:162
+COAL: 26 deep() at script:162
+COAL: 27 deep() at script:162
+COAL: 28 deep() at script:162
+COAL: 29 deep() at script:162
+COAL: 30 deep() at script:162
+COAL: 31 deep() at script:162
+COAL: 32 deep() at script:162
+COAL: 33 deep() at script:162
+COAL: 34 deep() at script:162
+COAL: 35 deep() at script:162
+COAL: 36 deep() at script:162
+COAL: 37 deep() at script:162
+COAL: 38 deep() at script:162
+COAL: 39 deep() at script:162
+COAL: 40 deep() at script:162
+COAL: 41 deep() at script:162
+COAL: 42 deep() at script:162
+COAL: 43 deep() at script:162
+COAL: 44 deep() at script:162
+COAL: 45 deep() at script:162
+COAL: 46 deep() at script:162
+COAL: 47 deep() at script:162
+COAL: 48 deep() at script:162
+COAL: 49 deep() at script:162
+COAL: 50 deep() at script:162
+COAL: 51 deep() at script:162
+COAL: 52 deep() at script:162
+COAL: 53 deep() at script:162
+COAL: 54 deep() at script:162
+COAL: 55 deep() at script:162
+COAL: 56 deep() at script:162
+COAL: 57 deep() at script:162
+COAL: 58 deep() at script:162
+COAL: 59 deep() at script:162
+COAL: 60 deep() at script:162
+COAL: 61 deep() at script:162
+COAL: 62 deep() at script:162
+COAL: 63 deep() at script:162
+COAL: 64 deep() at script:162
+COAL: 65 deep() at script:162
+COAL: 66 deep() at script:162
+COAL: 67 deep() at script:162
+COAL: 68 deep() at script:162
+COAL: 69 deep() at script:162
+COAL: 70 deep() at script:162
+COAL: 71 deep() at script:162
+COAL: 72 deep() at script:162
+COAL: 73 deep() at script:162
+COAL: 74 deep() at script:162
+COAL: 75 deep() at script:162
+COAL: 76 deep() at script:162
+COAL: 77 deep() at script:162
+COAL: 78 deep() at script:162
+COAL: 79 deep() at script:162
+COAL: 80 deep() at script:162
+COAL: 81 deep() at script:162
+COAL: 82 deep() at script:162
+COAL: 83 deep() at script:162
+COAL: 84 deep() at script:162
+COAL: 85 deep() at script:162
+COAL: 86 deep() at script:162
+COAL: 87 deep() at script:162
+COAL: 88 deep() at script:162
+COAL: 89 deep() at script:162
+COAL: 90 deep() at script:162
+COAL: 91 deep() at script:162
+COAL: 92 deep() at script:162
+COAL: 93 deep() at script:162
+COAL: 94 deep() at script:162
+COAL: 95 deep() at script:162
+COAL: 96 deeper() at script:163
+stopped
+run asserted
+COAL: Assertion failed @ script:165
+COAL: Stack Trace:
+COAL: 1  asserted() at script:166
+stopped
+run parameter
+badparm 1 3ff0000000000000
+COAL: PR_Parameter: p=3 out of range
+COAL: Stack Trace:
+COAL: 1  badparm() at script:5
+stopped
+run outer
+COAL: Assertion failed @ script:165
+COAL: Stack Trace:
+COAL: 1  asserted() at script:166
+COAL: 2  outer() at script:171
+stopped
+run kept_values
+show 1 4024000000000000
+shows 1 "kept 10"
+show 1 3ff0000000000000
+shows 1 "kept 107"
+done
+run texts
+shows 1 "ab11.500000'0.5000 -1.0000 2.0000''1 2 3'"
+shows 1 "line
+line "quoted""
+shows 1 "10000000000.000000"
+shows 1 "0.333333"
+shows 1 "-0.000000"
+shows 1 "kept 1072kept 107"
+done

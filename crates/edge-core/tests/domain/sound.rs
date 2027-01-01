@@ -1,6 +1,6 @@
 //! Unit tests for `src/domain/sound.rs`.
 
-use edge_core::domain::Sound;
+use edge_core::domain::{Sound, SoundId};
 
 /// The names of the sounds which are found.
 fn find<'a>(names: &[&'a str], name: &str) -> Vec<&'a str> {
@@ -38,4 +38,22 @@ fn only_eight_characters_count() {
 #[test]
 fn underscores_count() {
     assert!(find(&["MY_SOUND"], "MYSOUND").is_empty());
+}
+
+#[test]
+fn one_of_several_sounds_is_chosen() {
+    let names = ["POSIT1", "PISTOL", "POSIT2", "POSIT3"];
+    let sounds = names.map(|name| Sound::new(name.to_owned()));
+    let choose = |number| Sound::choose(&sounds, "POSIT?", || number);
+    // the last one comes first
+    assert_eq!([0, 1, 2, 3, 255].map(choose), [3, 2, 0, 3, 3].map(|id| Some(SoundId(id))));
+}
+
+/// Each number which is taken changes the later ones, such as those of bots.
+#[test]
+fn a_number_is_taken_only_if_there_is_a_choice() {
+    let sounds = [Sound::new("PISTOL".to_owned())];
+    let choose = |name| Sound::choose(&sounds, name, || panic!("took a number"));
+    assert_eq!(choose("PISTOL"), Some(SoundId(0)));
+    assert_eq!(choose("OOF"), None);
 }

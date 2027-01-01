@@ -3,18 +3,18 @@
 use std::path::Path;
 
 use edge_parse::domain::{SourceText, Strictness};
-use edge_rts::domain::RadScriptDefines;
+use edge_rts::domain::RadScriptDefineStore;
 use edge_rts::service::RadScriptService;
 
-use crate::common::service;
+use crate::common::{definitions, service};
 
 /// Loads the scripts.  Returns the map and radius of each trigger.
 fn load(scripts: Vec<&'static str>) -> Vec<String> {
-    let maps = service(scripts, Strictness::Strict).load().unwrap();
-    let triggers = maps.iter().flat_map(|map| {
-        map.triggers.iter().map(move |trigger| format!("{} {}", map.name, trigger.parameters[2]))
+    let maps = service(scripts, Strictness::Strict).load(&definitions()).unwrap();
+    let scripts = maps.iter().flat_map(|map| {
+        map.scripts.iter().map(move |script| format!("{} {}", map.name, script.radius_x))
     });
-    triggers.collect()
+    scripts.collect()
 }
 
 const E1M1: &str = "START_MAP E1M1\nRADIUS_TRIGGER 0 0 1\nEND_RADIUS_TRIGGER\nEND_MAP\n";
@@ -47,6 +47,7 @@ fn the_standard_script_has_no_mistakes() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/doom/rscript.rts");
     let source = SourceText { name: "rscript.rts".to_owned(), text: std::fs::read(path).unwrap() };
     let service = service(Vec::new(), Strictness::Strict);
-    let file = service.parse(&source, &RadScriptDefines::default()).unwrap();
+    let defines = RadScriptDefineStore::default();
+    let file = service.parse(&source, &defines, &definitions()).unwrap();
     assert!(!file.blocks.is_empty());
 }

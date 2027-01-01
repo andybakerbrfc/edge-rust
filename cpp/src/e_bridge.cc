@@ -465,6 +465,16 @@ void bridge_global_progress(int step, int size, int total)
 	Guard([=] { E_GlobalProgress(step, size, total); });
 }
 
+void bridge_node_message(const char *message)
+{
+	Guard([=] { E_NodeMessage(message); });
+}
+
+void bridge_node_progress(int percent)
+{
+	Guard([=] { E_NodeProgress(percent); });
+}
+
 void bridge_add_file(const char *name, int kind)
 {
 	Guard([=] { W_AddRawFilename(name, kind); });

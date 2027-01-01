@@ -7,7 +7,6 @@ use std::process::Command;
 /// Sources which are not part of the Linux build: other platforms, and old
 /// code which the original makefiles did not compile either.
 const EXCLUDED: &[&str] = &[
-    "cpp/coal/burner.cc",
     "cpp/epi/epi_macosx.cc",
     "cpp/epi/epi_win32.cc",
     "cpp/epi/filesystem_win32.cc",
@@ -31,7 +30,6 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=cpp");
 
-    build_glbsp();
     build_cpp();
 
     for lib in [
@@ -80,17 +78,6 @@ fn sdl_config(arg: &str) -> Vec<String> {
 // original Linux makefile.  They are fixed, rather than following the Cargo
 // profile, so that debug and release builds play identically.
 
-fn build_glbsp() {
-    cc::Build::new()
-        .files(sources("cpp/glbsp/src", "c"))
-        .opt_level(1)
-        .flag("-fno-strict-aliasing")
-        .define("GLBSP_PLUGIN", None)
-        .define("INLINE_G", "inline")
-        .cargo_warnings(false)
-        .compile("edge_glbsp");
-}
-
 fn build_cpp() {
     let mut build = cc::Build::new();
     build
@@ -106,7 +93,7 @@ fn build_cpp() {
     for flag in sdl_config("--cflags") {
         build.flag(&flag);
     }
-    for dir in ["coal", "ddf", "epi", "src", "timidity"] {
+    for dir in ["ddf", "epi", "src", "timidity"] {
         build.files(sources(&format!("cpp/{dir}"), "cc"));
     }
     build.compile("edge_cpp");

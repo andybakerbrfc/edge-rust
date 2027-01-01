@@ -119,7 +119,7 @@ In strict mode, each warning is an error. All other mistakes are always errors.
 
 ## Formats of values
 
-For the parser, a value is only a text. What it means depends on the field. `DefService::apply` turns it into a model of `edge-core`, so far for sounds, animations, switches and playlists. These are the most common formats, after removing white space:
+For the parser, a value is only a text. What it means depends on the field. `DefService::apply` turns it into a model of `edge-core`. These are the most common formats, after removing white space:
 
 ```bnf
 <number>   ::= ("+" | "-")? <digit>+

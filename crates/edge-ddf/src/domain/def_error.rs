@@ -4,8 +4,6 @@ use std::path::PathBuf;
 
 use edge_parse::domain::SourceProblem;
 
-use crate::domain::DefKind;
-
 #[derive(Debug)]
 pub enum DefError {
     Io { path: PathBuf, reason: io::Error },
@@ -15,8 +13,6 @@ pub enum DefError {
     UnknownMarker(String),
     /// The file does not start with `<...>`.
     MissingMarker,
-    /// There are no models for this kind of definitions yet.
-    NoModel(DefKind),
 }
 
 impl fmt::Display for DefError {
@@ -26,7 +22,6 @@ impl fmt::Display for DefError {
             DefError::Syntax(problem) => write!(f, "{problem}"),
             DefError::UnknownMarker(marker) => write!(f, "Unknown marker <{marker}> in DDF file"),
             DefError::MissingMarker => write!(f, "Missing <..> marker in DDF file"),
-            DefError::NoModel(kind) => write!(f, "<{}> has no models yet", kind.marker()),
         }
     }
 }

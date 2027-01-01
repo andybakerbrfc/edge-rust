@@ -7,7 +7,7 @@ use edge_ddf::domain::DefKind;
 use edge_ddf::service::DefService;
 use edge_parse::domain::Strictness;
 
-use crate::common::{FakeDefinitions, apply, service, source};
+use crate::common::{FakeDefinitions, service, source};
 
 #[test]
 fn all_texts_are_loaded_in_their_order() {
@@ -36,7 +36,7 @@ fn the_standard_definitions_become_models() {
     let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/doom");
     let service = service(FakeDefinitions(DefKind::Things, Vec::new()), Strictness::Strict);
     let mut definitions = Definitions::default();
-    for kind in [DefKind::Sounds, DefKind::Animations, DefKind::Switches, DefKind::Playlists] {
+    for kind in DefKind::ALL {
         let text = std::fs::read(directory.join(kind.file_name())).unwrap();
         let file = service.parse(kind, &source(kind.file_name(), &text)).unwrap();
         service.apply(&file, &mut definitions).unwrap();
@@ -46,11 +46,16 @@ fn the_standard_definitions_become_models() {
     assert_eq!(definitions.animations.len(), 23);
     assert_eq!(definitions.switches.len(), 40);
     assert_eq!(definitions.playlist.len(), 66);
-}
-
-#[test]
-fn kinds_without_models_are_an_error() {
-    let mut definitions = Definitions::default();
-    let error = apply(DefKind::Things, "[A]", Strictness::Strict, &mut definitions).unwrap_err();
-    assert_eq!(error, "<THINGS> has no models yet");
+    assert_eq!(definitions.attacks.len(), 38);
+    assert_eq!(definitions.weapons.len(), 9);
+    assert_eq!(definitions.things.len(), 172);
+    assert_eq!(definitions.lines.len(), 452);
+    assert_eq!(definitions.sectors.len(), 69);
+    assert_eq!(definitions.levels.len(), 68);
+    assert_eq!(definitions.colourmaps.len(), 55);
+    assert_eq!(definitions.images.len(), 21);
+    assert_eq!(definitions.styles.len(), 11);
+    assert_eq!(definitions.fonts.len(), 8);
+    assert_eq!(definitions.games.len(), 6);
+    assert_eq!(definitions.languages.names().len(), 7);
 }

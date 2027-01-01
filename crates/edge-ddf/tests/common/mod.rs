@@ -71,6 +71,16 @@ pub fn with_sounds() -> Definitions {
     definitions
 }
 
+/// Definitions with the sounds `P` and `Q`, and those of several texts.  Warnings are
+/// ignored.
+pub fn load(texts: &[(DefKind, &str)]) -> Definitions {
+    let mut definitions = with_sounds();
+    for &(kind, text) in texts {
+        apply(kind, text, Strictness::Silent, &mut definitions).unwrap();
+    }
+    definitions
+}
+
 /// The first line of the error in strict mode, where warnings are errors.
 pub fn apply_error(kind: DefKind, text: &str) -> String {
     let error = apply(kind, text, Strictness::Strict, &mut with_sounds()).unwrap_err();

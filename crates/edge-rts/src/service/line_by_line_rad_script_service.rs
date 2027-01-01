@@ -1,6 +1,7 @@
+use edge_core::domain::{Definitions, RadScriptMap};
 use edge_parse::domain::{ParserOptions, SourceText, same_name};
 
-use crate::domain::{RadScriptBlock, RadScriptDefines, RadScriptError, RadScriptFile, RadScriptMap};
+use crate::domain::{RadScriptBlock, RadScriptDefineStore, RadScriptError, RadScriptFile};
 use crate::port::InboundScriptPort;
 use crate::service::RadScriptService;
 use crate::service::rad_script_parser::RadScriptParser;
@@ -21,11 +22,11 @@ impl LineByLineRadScriptService {
 }
 
 impl RadScriptService for LineByLineRadScriptService {
-    fn load(&self) -> Result<Vec<RadScriptMap>, RadScriptError> {
-        let mut defines = RadScriptDefines::default();
+    fn load(&self, definitions: &Definitions) -> Result<Vec<RadScriptMap>, RadScriptError> {
+        let mut defines = RadScriptDefineStore::default();
         let mut maps: Vec<RadScriptMap> = Vec::new();
         for source in self.scripts.sources()? {
-            let file = self.parse(&source, &defines)?;
+            let file = self.parse(&source, &defines, definitions)?;
             defines = file.defines;
             for block in file.blocks {
                 match block {
@@ -46,8 +47,10 @@ impl RadScriptService for LineByLineRadScriptService {
     fn parse(
         &self,
         source: &SourceText,
-        defines: &RadScriptDefines,
+        defines: &RadScriptDefineStore,
+        definitions: &Definitions,
     ) -> Result<RadScriptFile, RadScriptError> {
-        Ok(RadScriptParser::new(source, self.options, defines.clone()).run()?)
+        let defines = defines.clone();
+        Ok(RadScriptParser::new(source, self.options, defines, definitions).run()?)
     }
 }

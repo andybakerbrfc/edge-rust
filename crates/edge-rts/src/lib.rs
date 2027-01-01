@@ -5,10 +5,8 @@
 //! - [`adapter`]: implementations of the ports.  Only startup code uses them.
 //! - [`domain`]: the types used by all of these.
 //!
-//! The result is the structure of the scripts: maps, triggers and commands.
-//! The names of commands, their place and the number of their parameters are
-//! checked.  What the parameters mean, such as that `WAIT` needs a time, is
-//! not part of this crate.
+//! The result is a [`RadScript`](edge_core::domain::RadScript) for each trigger, with
+//! typed properties and actions.  Running the scripts is not part of this crate.
 //!
 //! The grammar is described in `docs/edge-rts-bnf.md`.
 //!

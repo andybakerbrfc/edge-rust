@@ -1,50 +1,59 @@
-use edge_core::domain::{Animation, AnimationKind};
-use edge_parse::domain::{SourceProblem, same_name};
+use edge_core::domain::{Animation, AnimationKind, Definitions};
+use edge_parse::domain::{SourceProblem, find_choice, same_name};
 
-use crate::service::entry_target::EntryTarget;
+use crate::service::entry_target::{EntryTarget, match_field};
 use crate::service::value_reader::ValueReader;
 
 impl EntryTarget for Animation {
     const FILE: &str = "anims.ddf";
     const LABEL: &str = "animdef";
-    const FIELDS: &[&str] = &["TYPE", "SEQUENCE", "SPEED", "FIRST", "LAST"];
+
+    type Notes = ();
+
+    fn models(definitions: &mut Definitions) -> &mut Vec<Animation> {
+        &mut definitions.animations
+    }
 
     fn with_name(name: &str, reader: &ValueReader) -> Result<Animation, SourceProblem> {
-        if name.is_empty() {
-            reader.tolerate("New anim entry is missing a name!")?;
-            return Ok(Animation::new("ANIM_WITH_NO_NAME".to_owned()));
-        }
-        Ok(Animation::new(name.to_owned()))
+        let name = reader.name_or(name, "New anim entry is missing a name!", "ANIM_WITH_NO_NAME")?;
+        Ok(Animation::new(name))
     }
 
-    fn is_same(&self, other: &Animation) -> bool {
-        same_name(&self.name, &other.name)
+    fn shown_name(&self, _entry_name: &str) -> String {
+        self.name.clone()
     }
 
-    fn reset(&mut self) {
-        *self = Animation::new(std::mem::take(&mut self.name));
+    fn find(models: &[Animation], new: &Animation) -> Option<usize> {
+        models.iter().position(|model| same_name(&model.name, &new.name))
+    }
+
+    fn reset(&mut self, new: Animation) {
+        *self = Animation { name: std::mem::take(&mut self.name), ..new };
     }
 
     fn set(
         &mut self,
+        _notes: &mut (),
         field: &str,
         value: &str,
         reader: &ValueReader,
-    ) -> Result<(), SourceProblem> {
-        match field {
+    ) -> Result<bool, SourceProblem> {
+        match_field!(field, {
             "TYPE" => self.kind = animation_kind(value, reader)?,
             "SEQUENCE" => self.sequence.push(value.to_owned()),
             // -KM- 1998/09/27 Use DDF_MainGetTime for getting tics
-            "SPEED" => self.speed = reader.time(value)?.unwrap_or(self.speed),
+            "SPEED" => reader.read_time(value, &mut self.speed)?,
             // -ACB- 1998/08/10 Use DDF_MainGetLumpName for getting the..lump name.
             "FIRST" => self.first = reader.lump_name(value)?,
             "LAST" => self.last = reader.lump_name(value)?,
-            _ => unreachable!("{field} is not in FIELDS"),
-        }
-        Ok(())
+        })
     }
 
-    fn finish(&mut self, reader: &ValueReader) -> Result<(), SourceProblem> {
+    fn finish(
+        &mut self,
+        _notes: &mut (),
+        reader: &ValueReader,
+    ) -> Result<(), SourceProblem> {
         if self.speed <= 0 {
             reader.tolerate(format!("Bad TICS value for anim: {}", self.speed))?;
             self.speed = 8;
@@ -69,8 +78,8 @@ fn animation_kind(text: &str, reader: &ValueReader) -> Result<AnimationKind, Sou
         ("TEXTURE", AnimationKind::Texture),
         ("GRAPHIC", AnimationKind::Graphic),
     ];
-    match kinds.into_iter().find(|(name, _)| same_name(name, text)) {
-        Some((_, kind)) => Ok(kind),
+    match find_choice(text, &kinds) {
+        Some(kind) => Ok(kind),
         None => {
             reader.tolerate(format!("Unknown animation type: {text}"))?;
             Ok(AnimationKind::Flat)

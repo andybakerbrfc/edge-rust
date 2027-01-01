@@ -1,17 +1,18 @@
+use edge_core::domain::{Definitions, RadScriptMap};
 use edge_parse::domain::{ParserOptions, SourceProblem, SourceText, leading_float};
 
-use crate::domain::{
-    RadScriptBlock, RadScriptCommand, RadScriptDefines, RadScriptFile, RadScriptMap,
-    RadScriptShape, RadScriptTrigger,
-};
+use crate::domain::{RadScriptBlock, RadScriptDefineStore, RadScriptFile};
+use crate::service::command::Command;
 use crate::service::command_table::{CommandRule, Place, find_command};
 use crate::service::line_reader::LineReader;
+use crate::service::script_builder::ScriptBuilder;
 use crate::service::tokens::split_tokens;
 
 /// Reads one script.
 pub struct RadScriptParser<'a> {
     source: &'a SourceText,
     options: ParserOptions,
+    definitions: &'a Definitions,
 
     /// The first line of the command, if several were joined.
     line: u32,
@@ -19,7 +20,7 @@ pub struct RadScriptParser<'a> {
 
     // Determine whether the code blocks are started and terminated.
     map: Option<RadScriptMap>,
-    trigger: Option<RadScriptTrigger>,
+    trigger: Option<ScriptBuilder>,
     /// For checking when #VERSION is used
     has_start_map: bool,
 
@@ -30,11 +31,13 @@ impl<'a> RadScriptParser<'a> {
     pub fn new(
         source: &'a SourceText,
         options: ParserOptions,
-        defines: RadScriptDefines,
+        defines: RadScriptDefineStore,
+        definitions: &'a Definitions,
     ) -> RadScriptParser<'a> {
         RadScriptParser {
             source,
             options,
+            definitions,
             line: 1,
             line_text: String::new(),
             map: None,
@@ -96,7 +99,14 @@ impl<'a> RadScriptParser<'a> {
         }
 
         pars.remove(0);
-        self.run_command(rule.name, &written, pars)
+        self.run_command(&Command {
+            name: rule.name,
+            written: &written,
+            parameters: &pars,
+            definitions: self.definitions,
+            strictness: self.options.strictness,
+            place: self.problem(""),
+        })
     }
 
     fn check_place(&self, rule: &CommandRule, written: &str) -> Result<(), SourceProblem> {
@@ -120,13 +130,9 @@ impl<'a> RadScriptParser<'a> {
         )))
     }
 
-    fn run_command(
-        &mut self,
-        name: &'static str,
-        written: &str,
-        pars: Vec<String>,
-    ) -> Result<(), SourceProblem> {
-        match name {
+    fn run_command(&mut self, command: &Command) -> Result<(), SourceProblem> {
+        let (written, pars) = (command.written, command.parameters);
+        match command.name {
             "#DEFINE" => self.file.defines.add(pars[0].clone(), pars[1].clone()),
             "#VERSION" => self.check_version(&pars[0])?,
             "#CLEARALL" => self.file.blocks.push(RadScriptBlock::ClearAll),
@@ -135,16 +141,15 @@ impl<'a> RadScriptParser<'a> {
                     return Err(self.missing_end(written, "END_MAP"));
                 }
                 let name = pars[0].to_ascii_uppercase();
-                self.map = Some(RadScriptMap { name, triggers: Vec::new() });
+                self.map = Some(RadScriptMap { name, scripts: Vec::new() });
                 self.has_start_map = true;
             }
-            "RADIUS_TRIGGER" => self.start_trigger(RadScriptShape::Radius, written, pars)?,
-            "RECT_TRIGGER" => self.start_trigger(RadScriptShape::Rect, written, pars)?,
+            "RADIUS_TRIGGER" | "RECT_TRIGGER" => self.start_trigger(command)?,
             "END_RADIUS_TRIGGER" => {
                 let (Some(map), Some(trigger)) = (&mut self.map, self.trigger.take()) else {
                     return Err(self.missing_start(written, "RADIUS_TRIGGER"));
                 };
-                map.triggers.push(trigger);
+                map.scripts.push(trigger.finish());
             }
             "END_MAP" => {
                 if self.trigger.is_some() {
@@ -156,43 +161,22 @@ impl<'a> RadScriptParser<'a> {
                 self.file.blocks.push(RadScriptBlock::Map(map));
             }
             _ => {
-                let line = self.line;
                 let trigger = self.trigger.as_mut().expect("checked by check_place");
-                trigger.commands.push(RadScriptCommand { name, parameters: pars, line });
+                trigger.run(command)?;
             }
         }
         Ok(())
     }
 
-    /// RadiusTrigger <x> <y> <radius>
-    /// RadiusTrigger <x> <y> <radius> <low z> <high z>
-    ///
-    /// RectTrigger <x1> <y1> <x2> <y2>
-    /// RectTrigger <x1> <y1> <x2> <y2> <z1> <z2>
-    ///
-    /// -AJA- 1999/09/12: Reworked for having Z-restricted triggers.
-    fn start_trigger(
-        &mut self,
-        shape: RadScriptShape,
-        written: &str,
-        parameters: Vec<String>,
-    ) -> Result<(), SourceProblem> {
+    /// `RAD_ParseRadiusTrigger`
+    fn start_trigger(&mut self, command: &Command) -> Result<(), SourceProblem> {
         if self.trigger.is_some() {
-            return Err(self.missing_end(written, "END_RADIUS_TRIGGER"));
+            return Err(self.missing_end(command.written, "END_RADIUS_TRIGGER"));
         }
         if self.map.is_none() {
-            return Err(self.missing_start(written, "START_MAP"));
+            return Err(self.missing_start(command.written, "START_MAP"));
         }
-        // only one of the two heights
-        let wrong = match shape {
-            RadScriptShape::Radius => 4,
-            RadScriptShape::Rect => 5,
-        };
-        if parameters.len() == wrong {
-            return Err(self.problem(format!("{written}: Wrong number of parameters.")));
-        }
-        self.trigger =
-            Some(RadScriptTrigger { shape, parameters, line: self.line, commands: Vec::new() });
+        self.trigger = Some(ScriptBuilder::new(command)?);
         Ok(())
     }
 

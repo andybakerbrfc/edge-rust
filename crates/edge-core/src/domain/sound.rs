@@ -1,3 +1,5 @@
+use crate::domain::SoundId;
+
 /// Sound Effect Definition (`sfxdef_c`)
 ///
 /// -KM- 1998/09/27 Finished :-)
@@ -65,6 +67,26 @@ impl Sound {
         // -AJA- optimisation to save some memory
         let found = |&i: &usize| matches_wildcards(name, &sounds[i].name);
         (0..sounds.len()).rev().filter(found).collect()
+    }
+
+    /// The sound to play for this name, or `None` if there is none (`LookupEffectDef`).
+    ///
+    /// Only the simulation and the user interface choose.  The sound code plays what it
+    /// is told, because its choice could differ between the players of a network game.
+    ///
+    /// `m_random` is `M_Random`.  It is called only if there are several sounds, as in
+    /// C++.  The caller does not choose at all if sound is off or during
+    /// `fast_forward_active`, because C++ then takes no number either.
+    pub fn choose(
+        sounds: &[Sound],
+        name: &str,
+        m_random: impl FnOnce() -> u8,
+    ) -> Option<SoundId> {
+        let found = Sound::find_all(sounds, name);
+        // need to use M_Random here to prevent demos and net games
+        // getting out of sync.
+        let index = if found.len() > 1 { usize::from(m_random()) % found.len() } else { 0 };
+        found.get(index).copied().map(SoundId)
     }
 }
 

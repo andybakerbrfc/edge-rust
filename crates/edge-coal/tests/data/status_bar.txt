@@ -1,0 +1,172 @@
+compiled
+compiled
+run begin_level
+done
+run draw_all
+hud.coord_sys 2 4074000000000000 4069000000000000
+hud.get_time 0
+hud.check_automap 0
+hud.render_automap 4 0 0 4074000000000000 4065000000000000
+hud.draw_image 3 0 4065000000000000 "STBAR"
+hud.draw_image 3 4056800000000000 4065600000000000 "STTPRCNT"
+hud.draw_image 3 406ba00000000000 4065600000000000 "STTPRCNT"
+hud.text_font 1 "BIG_DIGIT"
+player.main_ammo 1 3ff0000000000000
+hud.draw_num2 4 4046000000000000 4065600000000000 4008000000000000 401e000000000000
+player.health 0
+hud.draw_num2 4 4056800000000000 4065600000000000 4008000000000000 3fe8000000000000
+player.total_armor 0
+hud.draw_num2 4 406ba00000000000 4065600000000000 4008000000000000 4033400000000000
+hud.game_mode 0
+hud.draw_image 3 405a000000000000 4065000000000000 "STARMS"
+player.has_weapon_slot 1 4000000000000000
+hud.draw_image 3 405bc00000000000 4065800000000000 "STYSNUM2"
+player.has_weapon_slot 1 4008000000000000
+hud.draw_image 3 405ec00000000000 4065800000000000 "STYSNUM3"
+player.has_weapon_slot 1 4010000000000000
+hud.draw_image 3 4060e00000000000 4065800000000000 "STYSNUM4"
+player.has_weapon_slot 1 4014000000000000
+hud.draw_image 3 405bc00000000000 4066c00000000000 "STYSNUM5"
+player.has_weapon_slot 1 4018000000000000
+hud.draw_image 3 405ec00000000000 4066c00000000000 "STYSNUM6"
+player.has_weapon_slot 1 401c000000000000
+hud.draw_image 3 4060e00000000000 4066c00000000000 "STYSNUM7"
+player.health 0
+player.is_grinning 0
+player.health 0
+math.floor 1 401229e1a28f5c29
+COAL: Assertion failed @ script:51
+COAL: Stack Trace:
+COAL: 1  pain_digit() at script:53
+COAL: 2  select_new_face() at script:83
+COAL: 3  doomguy_face() at script:148
+COAL: 4  doom_status_bar() at script:201
+COAL: 5  doom_automap() at script:244
+COAL: 6  draw_all() at script:284
+stopped
+run draw_all
+hud.coord_sys 2 4074000000000000 4069000000000000
+hud.get_time 0
+hud.check_automap 0
+hud.render_automap 4 0 0 4074000000000000 4065000000000000
+hud.draw_image 3 0 4065000000000000 "STBAR"
+hud.draw_image 3 4056800000000000 4065600000000000 "STTPRCNT"
+hud.draw_image 3 406ba00000000000 4065600000000000 "STTPRCNT"
+hud.text_font 1 "BIG_DIGIT"
+player.main_ammo 1 3ff0000000000000
+hud.draw_num2 4 4046000000000000 4065600000000000 4008000000000000 3fe0000000000000
+player.health 0
+hud.draw_num2 4 4056800000000000 4065600000000000 4008000000000000 4033000000000000
+player.total_armor 0
+hud.draw_num2 4 406ba00000000000 4065600000000000 4008000000000000 4028800000000000
+hud.game_mode 0
+hud.draw_image 3 405a000000000000 4065000000000000 "STARMS"
+player.has_weapon_slot 1 4000000000000000
+hud.draw_image 3 405bc00000000000 4065800000000000 "STYSNUM2"
+player.has_weapon_slot 1 4008000000000000
+hud.draw_image 3 405ec00000000000 4065800000000000 "STYSNUM3"
+player.has_weapon_slot 1 4010000000000000
+hud.draw_image 3 4060e00000000000 4065800000000000 "STYSNUM4"
+player.has_weapon_slot 1 4014000000000000
+hud.draw_image 3 405bc00000000000 4066c00000000000 "STYSNUM5"
+player.has_weapon_slot 1 4018000000000000
+hud.draw_image 3 405ec00000000000 4066c00000000000 "STYSNUM6"
+player.has_weapon_slot 1 401c000000000000
+hud.draw_image 3 4060e00000000000 4066c00000000000 "STYSNUM7"
+player.health 0
+player.is_grinning 0
+player.health 0
+math.floor 1 40138f9087ae147b
+COAL: Assertion failed @ script:51
+COAL: Stack Trace:
+COAL: 1  pain_digit() at script:53
+COAL: 2  select_new_face() at script:83
+COAL: 3  doomguy_face() at script:148
+COAL: 4  doom_status_bar() at script:201
+COAL: 5  doom_automap() at script:244
+COAL: 6  draw_all() at script:284
+stopped
+run draw_all
+hud.coord_sys 2 4074000000000000 4069000000000000
+hud.get_time 0
+hud.check_automap 0
+hud.render_automap 4 0 0 4074000000000000 4065000000000000
+hud.draw_image 3 0 4065000000000000 "STBAR"
+hud.draw_image 3 4056800000000000 4065600000000000 "STTPRCNT"
+hud.draw_image 3 406ba00000000000 4065600000000000 "STTPRCNT"
+hud.text_font 1 "BIG_DIGIT"
+player.main_ammo 1 3ff0000000000000
+hud.draw_num2 4 4046000000000000 4065600000000000 4008000000000000 4032c00000000000
+player.health 0
+hud.draw_num2 4 4056800000000000 4065600000000000 4008000000000000 4028000000000000
+player.total_armor 0
+hud.draw_num2 4 406ba00000000000 4065600000000000 4008000000000000 4015000000000000
+hud.game_mode 0
+hud.draw_image 3 405a000000000000 4065000000000000 "STARMS"
+player.has_weapon_slot 1 4000000000000000
+hud.draw_image 3 405bc00000000000 4065800000000000 "STYSNUM2"
+player.has_weapon_slot 1 4008000000000000
+hud.draw_image 3 405ec00000000000 4065800000000000 "STYSNUM3"
+player.has_weapon_slot 1 4010000000000000
+hud.draw_image 3 4060e00000000000 4065800000000000 "STYSNUM4"
+player.has_weapon_slot 1 4014000000000000
+hud.draw_image 3 405bc00000000000 4066c00000000000 "STYSNUM5"
+player.has_weapon_slot 1 4018000000000000
+hud.draw_image 3 405ec00000000000 4066c00000000000 "STYSNUM6"
+player.has_weapon_slot 1 401c000000000000
+hud.draw_image 3 4060e00000000000 4066c00000000000 "STYSNUM7"
+player.health 0
+player.is_grinning 0
+player.health 0
+math.floor 1 400fd6111b851eb8
+COAL: Assertion failed @ script:51
+COAL: Stack Trace:
+COAL: 1  pain_digit() at script:53
+COAL: 2  select_new_face() at script:83
+COAL: 3  doomguy_face() at script:148
+COAL: 4  doom_status_bar() at script:201
+COAL: 5  doom_automap() at script:244
+COAL: 6  draw_all() at script:284
+stopped
+run draw_all
+hud.coord_sys 2 4074000000000000 4069000000000000
+hud.get_time 0
+hud.check_automap 0
+hud.render_automap 4 0 0 4074000000000000 4065000000000000
+hud.draw_image 3 0 4065000000000000 "STBAR"
+hud.draw_image 3 4056800000000000 4065600000000000 "STTPRCNT"
+hud.draw_image 3 406ba00000000000 4065600000000000 "STTPRCNT"
+hud.text_font 1 "BIG_DIGIT"
+player.main_ammo 1 3ff0000000000000
+hud.draw_num2 4 4046000000000000 4065600000000000 4008000000000000 4027800000000000
+player.health 0
+hud.draw_num2 4 4056800000000000 4065600000000000 4008000000000000 4014000000000000
+player.total_armor 0
+hud.draw_num2 4 406ba00000000000 4065600000000000 4008000000000000 4037800000000000
+hud.game_mode 0
+hud.draw_image 3 405a000000000000 4065000000000000 "STARMS"
+player.has_weapon_slot 1 4000000000000000
+hud.draw_image 3 405bc00000000000 4065800000000000 "STYSNUM2"
+player.has_weapon_slot 1 4008000000000000
+hud.draw_image 3 405ec00000000000 4065800000000000 "STYSNUM3"
+player.has_weapon_slot 1 4010000000000000
+hud.draw_image 3 4060e00000000000 4065800000000000 "STYSNUM4"
+player.has_weapon_slot 1 4014000000000000
+hud.draw_image 3 405bc00000000000 4066c00000000000 "STYSNUM5"
+player.has_weapon_slot 1 4018000000000000
+hud.draw_image 3 405ec00000000000 4066c00000000000 "STYSNUM6"
+player.has_weapon_slot 1 401c000000000000
+hud.draw_image 3 4060e00000000000 4066c00000000000 "STYSNUM7"
+player.health 0
+player.is_grinning 0
+player.health 0
+math.floor 1 401150b772e147ae
+COAL: Assertion failed @ script:51
+COAL: Stack Trace:
+COAL: 1  pain_digit() at script:53
+COAL: 2  select_new_face() at script:83
+COAL: 3  doomguy_face() at script:148
+COAL: 4  doom_status_bar() at script:201
+COAL: 5  doom_automap() at script:244
+COAL: 6  draw_all() at script:284
+stopped

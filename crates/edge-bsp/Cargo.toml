@@ -1,0 +1,10 @@
+[package]
+name = "edge-bsp"
+version = "0.1.0"
+edition = "2024"
+description = "The fixed shape of a level: walls, subsectors and the BSP tree"
+license = "GPL-2.0-or-later"
+publish = false
+
+[dependencies]
+edge-core = { path = "../edge-core" }

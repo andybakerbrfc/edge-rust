@@ -1,6 +1,13 @@
+mod benefit;
 mod characters;
+mod colour;
 mod compare_name;
+mod condition;
+mod flags;
 mod numbers;
 mod parser_options;
+mod scanner;
+mod sound_name;
 mod source_problem;
 mod source_text;
+mod when_appear;

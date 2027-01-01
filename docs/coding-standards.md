@@ -88,16 +88,18 @@ Comments from the C/C++ code are part of the project's history and must not be l
    | `service` | Driving ports: what other crates use, and their implementations | `…Service`. An implementation has a prefix which says how it works | `LumpService`, `IndexedLumpService` |
    | `domain` | Types used by the other modules | | `LumpName` |
 
-   A crate leaves out the modules it does not need. `edge-parse` has only a `domain`, and `edge-boom` only a `service`, because its caller supplies the data.
+   A crate leaves out the modules it does not need. `edge-parse` and `edge-bsp` have only a `domain`, and `edge-boom` only a `service`, because its caller supplies the data.
 
    Models of the game, such as typed definitions, are in the `domain` of `edge-core`. It does not depend on other crates of the project, and does not know the file format they come from.
 3. **Each main type or trait has its own file,** named after it: `LumpService` is in `src/service/lump_service.rs`.
    - The file contains the type, all its `impl` blocks and its small private helpers. Do not put a type and its `impl` in different files: its private fields would have to be opened to the whole module.
    - Small types which belong together share a file, such as `LumpId`, `LumpInfo` and `LumpKind` in `lump_info.rs`.
+   - A type which contains a collection of others has their name with the suffix `Store`, such as `MobjStore` for many `Mobj`. Never only add an `s`: `Mobjs` is too easily read as `Mobj`. This is about types. Fields and variables can be plural, such as `mobjs`.
    - The module file, such as `src/service.rs`, only lists the files and re-exports their public types with `pub use`. The path stays `edge_lump::service::LumpService`.
    - Types for DDF start with `Def`, such as `DefFile` in `edge-ddf`. Types for RTS start with `RadScript`, such as `RadScriptFile` in `edge-rts`. `Ddf` and `Rts` are not used.
 4. **Services never use adapters,** only ports. Adapters never use services. `tests/architecture.rs` in each crate checks this.
 5. **Other crates use `service` and `domain`.** Only startup code uses `adapter`, to connect everything.
+6. **What does not influence the play simulation is not shared with it.** The simulation does not store it, read it or save it, also if C++ does. The crate which uses it owns it. If a savegame needs it, this crate offers it as a state which can be read and written, such as `RendererState` in `edge-renderer`. The simulation may only report that something happens, such as "this object has another skin".
 
 ## Ports
 

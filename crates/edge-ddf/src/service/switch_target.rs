@@ -1,56 +1,58 @@
-use edge_core::domain::Switch;
+use edge_core::domain::{Definitions, Switch};
 use edge_parse::domain::{SourceProblem, same_name};
 
-use crate::service::entry_target::EntryTarget;
+use crate::service::entry_target::{EntryTarget, match_field};
 use crate::service::value_reader::ValueReader;
 
 impl EntryTarget for Switch {
     const FILE: &str = "switch.ddf";
     const LABEL: &str = "switch";
-    const FIELDS: &[&str] = &[
-        "ON_TEXTURE",
-        "OFF_TEXTURE",
-        "ON_SOUND",
-        "OFF_SOUND",
-        "TIME",
-        // -AJA- backwards compatibility cruft...
-        "SOUND",
-    ];
+
+    type Notes = ();
+
+    fn models(definitions: &mut Definitions) -> &mut Vec<Switch> {
+        &mut definitions.switches
+    }
 
     fn with_name(name: &str, reader: &ValueReader) -> Result<Switch, SourceProblem> {
-        if name.is_empty() {
-            reader.tolerate("New switch entry is missing a name!")?;
-            return Ok(Switch::new("SWITCH_WITH_NO_NAME".to_owned()));
-        }
-        Ok(Switch::new(name.to_owned()))
+        let message = "New switch entry is missing a name!";
+        let name = reader.name_or(name, message, "SWITCH_WITH_NO_NAME")?;
+        Ok(Switch::new(name))
     }
 
-    fn is_same(&self, other: &Switch) -> bool {
-        same_name(&self.name, &other.name)
+    fn shown_name(&self, _entry_name: &str) -> String {
+        self.name.clone()
     }
 
-    fn reset(&mut self) {
-        *self = Switch::new(std::mem::take(&mut self.name));
+    fn find(models: &[Switch], new: &Switch) -> Option<usize> {
+        models.iter().position(|model| same_name(&model.name, &new.name))
+    }
+
+    fn reset(&mut self, new: Switch) {
+        *self = Switch { name: std::mem::take(&mut self.name), ..new };
     }
 
     fn set(
         &mut self,
+        _notes: &mut (),
         field: &str,
         value: &str,
         reader: &ValueReader,
-    ) -> Result<(), SourceProblem> {
-        match field {
+    ) -> Result<bool, SourceProblem> {
+        match_field!(field, {
             "ON_TEXTURE" => self.on_texture = reader.lump_name(value)?,
             "OFF_TEXTURE" => self.off_texture = reader.lump_name(value)?,
             "ON_SOUND" | "SOUND" => self.on_sound = reader.sound_name(value)?,
             "OFF_SOUND" => self.off_sound = reader.sound_name(value)?,
-            "TIME" => self.time = reader.time(value)?.unwrap_or(self.time),
-            _ => unreachable!("{field} is not in FIELDS"),
-        }
-        Ok(())
+            "TIME" => reader.read_time(value, &mut self.time)?,
+        })
     }
 
-    fn finish(&mut self, reader: &ValueReader) -> Result<(), SourceProblem> {
+    fn finish(
+        &mut self,
+        _notes: &mut (),
+        reader: &ValueReader,
+    ) -> Result<(), SourceProblem> {
         if self.on_texture.is_empty() {
             return Err(reader.problem("Missing first name for switch."));
         }

@@ -26,9 +26,16 @@ impl Strictness {
     pub fn tolerate(self, problem: SourceProblem) -> Result<(), SourceProblem> {
         match self {
             Strictness::Strict => return Err(problem),
-            Strictness::Warn => warn!("{problem}"),
-            Strictness::Silent => {}
+            Strictness::Warn | Strictness::Silent => self.warn(problem),
         }
         Ok(())
+    }
+
+    /// Deals with something which is no mistake in strict mode either
+    /// (`DDF_Warning`).
+    pub fn warn(self, problem: SourceProblem) {
+        if self != Strictness::Silent {
+            warn!("{problem}");
+        }
     }
 }

@@ -1,13 +1,13 @@
 [workspace]
-members = ["crates/edge-boom", "crates/edge-core", "crates/edge-ddf", "crates/edge-lump", "crates/edge-parse", "crates/edge-rts"]
+members = ["crates/edge-automap", "crates/edge-boom", "crates/edge-bsp", "crates/edge-bsp-gen", "crates/edge-coal", "crates/edge-core", "crates/edge-ddf", "crates/edge-hud", "crates/edge-lump", "crates/edge-parse", "crates/edge-playsim", "crates/edge-renderer", "crates/edge-rts", "crates/edge-sfx"]
 # plain `cargo build` and `cargo test` include every crate
-default-members = [".", "crates/edge-boom", "crates/edge-core", "crates/edge-ddf", "crates/edge-lump", "crates/edge-parse", "crates/edge-rts"]
+default-members = [".", "crates/edge-automap", "crates/edge-boom", "crates/edge-bsp", "crates/edge-bsp-gen", "crates/edge-coal", "crates/edge-core", "crates/edge-ddf", "crates/edge-hud", "crates/edge-lump", "crates/edge-parse", "crates/edge-playsim", "crates/edge-renderer", "crates/edge-rts", "crates/edge-sfx"]
 
 [package]
 name = "edge"
 version = "1.35.0"
 edition = "2024"
-description = "EDGE - Enhanced Doom Game Engine"
+description = "EDGE - Enhanced Doom Gaming Engine"
 license = "GPL-2.0-or-later"
 publish = false
 build = "build.rs"
@@ -26,6 +26,8 @@ test = false
 doc = false
 
 [dependencies]
+edge-bsp-gen = { path = "crates/edge-bsp-gen" }
+edge-coal = { path = "crates/edge-coal" }
 log = "0.4.35"
 
 [build-dependencies]
@@ -34,6 +36,10 @@ cc = { version = "1", features = ["parallel"] }
 # A panic must never unwind into C++ frames.
 [profile.dev]
 panic = "abort"
+
+# The node builder was always optimised, and is slow without it.  The results are the same.
+[profile.dev.package.edge-bsp-gen]
+opt-level = 2
 
 [profile.release]
 panic = "abort"

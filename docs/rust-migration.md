@@ -127,6 +127,7 @@ The world is a graph of pointers that the simulation, renderer, savegames, scrip
 |---|---|
 | Pointers to sectors, lines, sides, segs, subsectors, nodes | Index types such as `SectorId(u32)` into vectors owned by a `World` |
 | Pointers to map objects, with `refcount` | `MobjId` with a generation number, so that a reference to a removed object is detected |
+| `mobj_t`, `sector_t`, `line_t`, `side_t` and `player_t`, shared by the simulation, renderer, sound code and status bar | One structure for each of them, such as `Mobj`, `Robj` and `Sobj`, connected by events, see [data-structures.md](data-structures.md) |
 | Linked lists through `mobj_t` | Same lists with `MobjId`. The order of `mobjlisthead` must not change |
 | Pointers to definitions | Index types, or `&'static` references, as definitions never change after loading |
 | Global working data (`tm_I`, `shoot_I`, `aim_I`, `sight_I`) | Local values passed as arguments |
@@ -199,22 +200,24 @@ Game data with a restrictive licence cannot be stored in the repository. Use the
 2. Remove `-ffast-math` from the C++ flags and from the link step in `build.rs`. `-fno-math-errno` can stay.
 3. Record the four reference files again and commit them together with the change of flags, as the only behaviour change in the history.
 4. Run the new recordings at `-O0` and `-O3` as well, to confirm that they do not depend on the optimisation level.
-5. Delete the code that no platform uses: `burner.cc`, `fxp_*`, `pri_heap`, `e_splash.cc`, `r_camera`, `s_humid`, `sv_dump.cc`, `tinybsp.cc`, `unx_main.cc`, `glbsp/cmdline/` and `cpp/contrib/`. With decision 3 also `n_bcast.cc` and `n_reliable.cc`. Check for remaining `#include` lines first. Keep the Windows and macOS files.
+5. Delete the code that no platform uses: `fxp_*`, `pri_heap`, `e_splash.cc`, `r_camera`, `s_humid`, `sv_dump.cc`, `tinybsp.cc`, `unx_main.cc`, and `cpp/contrib/`. With decision 3 also `n_bcast.cc` and `n_reliable.cc`. Check for remaining `#include` lines first. Keep the Windows and macOS files.
 6. Extend the gameplay tests (see above).
 
 **Done when** the tests pass with the new recordings at every optimisation level.
 
 ### Step 1: glBSP and COAL
 
+**Done.** See [Objectives 01/01/2027](rust-migration-20270101.md#status) for the result.
+
 These use nothing from the engine and have small interfaces (5 functions and 1), so they are the best place to settle the working method. Port them in this order.
 
-**glBSP** (`src/nodes/`, 11,532 lines). `GB_BuildNodes` in `l_glbsp.cc` is the interface to replace.
+**glBSP** (`crates/edge-bsp-gen`, was 11,532 lines). `GB_BuildNodes` in `l_glbsp.cc` is the interface to replace.
 - The result affects the simulation, because it decides subsectors and the order of segs. The GWA files must be identical byte for byte.
 - It is compiled without `-ffast-math` already, so exact results are possible.
-- Replace linked lists by vectors with indexes, keeping the order. Replace `zlib` by `flate2`; the compressed bytes may then differ, so compare the uncompressed nodes in that case.
+- Replace linked lists by vectors with indexes, keeping the order. Compressed nodes are not ported, because EDGE never asked for them.
 
-**COAL** (`src/coal/`, 4,068 lines). `CreateVM` returns a C++ object with virtual functions.
-- Until step 10, keep a small C++ class derived from `vm_c` that forwards to Rust.
+**COAL** (`crates/edge-coal`, was 4,068 lines). `CreateVM` returns a C++ object with virtual functions.
+- Until step 10, keep a small C++ class `vm_c` that forwards to Rust.
 - Replace the block allocator by vectors, and the two exceptions by `Result`.
 - `powf` is used for the `^` operator. Keep calculating it in `float`.
 
@@ -237,7 +240,7 @@ These use nothing from the engine and have small interfaces (5 functions and 1),
 
 `src/ddf/`, one module per file. Port `main.cc`, `states.cc` and `types.h` first, then the small ones (`anim`, `switch`, `playlist`, `sfx`, `font`, `style`, `colormap`, `image`, `language`, `game`, `level`), then `attack`, `weapon`, `sector`, `line`, `boom` and `thing`.
 
-- **Started:** `crates/edge-ddf/` parses the text of all 16 kinds of files with a lexer and a parser, following [this grammar](edge-ddf-bnf.md). The result is a structure with entries, fields and values. The engine does not use it yet. The typed definitions are in `crates/edge-core/`, which does not know DDF. `edge-ddf` turns the parsed text into them. This is done for 4 of the 16 kinds: sounds, animations, switches and playlists. Still missing: the other 12 kinds (with states and actions), and an adapter which reads the lumps with `edge-lump`.
+- **Started:** `crates/edge-ddf/` parses the text of all 16 kinds of files with a lexer and a parser, following [this grammar](edge-ddf-bnf.md). The result is a structure with entries, fields and values. The engine does not use it yet. The typed definitions are in `crates/edge-core/`, which does not know DDF. `edge-ddf` turns the parsed text into them. This is done for all 16 kinds, with states and actions. Still missing: the last step of C++ after all files are read (`DDF_CleanUp`), which checks references and adds a few images, the generalised types of Boom, and an adapter which reads the lumps with `edge-lump`.
 - **Boom lumps.** `crates/edge-boom/` adds the definitions in `ANIMATED` and `SWITCHES` to the same models, and does not depend on `edge-ddf`. The engine does not use it yet. Whoever connects the two must use the Boom lump of a WAD directly after its DDF lump of the same kind, and before the next WAD, as `W_ReadDDF` does, also with `-ddf`.
 - **References are names.** In C++, a switch points to its sounds. In `edge-core`, it has the names of the sounds, and `Sound::find_all` finds them. As in C++, an unknown sound gives a warning while reading and is left out, so sounds must be read before the kinds which use them (`DefKind::ALL` has the right order).
 - **Parsing changes nothing.** The parser only returns its result, which is then used to change the definitions. In C++, both happen at the same time, to save memory on the computers of 1999.
@@ -254,7 +257,7 @@ These use nothing from the engine and have small interfaces (5 functions and 1),
 
 `src/world/` for the structures and `src/play/` for the code. This is the largest risk. Port it file by file, with the gameplay tests after each one.
 
-1. **Structures.** Declare `sector_t`, `line_t`, `side_t`, `seg_t`, `subsector_t`, `node_t`, `mobj_t` and `player_t` in Rust with layout checks. `mobj_s` inherits x, y and z from `position_c`, so they come first in memory. Keep them there: sounds use the address of an object as a `position_c *`.
+1. **Structures.** `crates/edge-playsim/` has `Mobj`, `Sector`, `Line` and `Player`, the later forms of `mobj_t`, `sector_t`, `line_t` and `player_t`, see [data-structures.md](data-structures.md). `crates/edge-bsp/` has the parts which never change, such as `seg_t`, `subsector_t` and `node_t`. The engine does not use them yet. Until the last C++ user is ported, declare `sector_t`, `line_t`, `side_t`, `seg_t`, `subsector_t`, `node_t`, `mobj_t` and `player_t` in Rust with layout checks. `mobj_s` inherits x, y and z from `position_c`, so they come first in memory. Keep them there: sounds use the address of an object as a `position_c *`.
 2. **Maths:** `m_math.cc`, `m_bbox.cc`.
 3. **Small files with few connections:** `p_forces`, `p_maputl`, `p_sight`, `p_lights`, `p_switch`, `p_telept`.
 4. **Middle layer:** `p_blockmap`, `p_plane`, `p_spec`, `p_bot`, `p_inter`, `p_weapon`, `p_enemy`, `p_user`, `p_tick`.
@@ -277,7 +280,7 @@ If a test fails, record the state checksum per object instead of per tic, and co
 
 `src/rts/`: `rad_pars.cc`, then `rad_act.cc`, then `rad_trig.cc`.
 
-- **Started:** `crates/edge-rts/` parses the text into a structure with maps, triggers and commands, following [this grammar](edge-rts-bnf.md). It checks the names, the place and the number of parameters of the commands. As in step 3, parsing changes nothing. `edge-rts` does not depend on `edge-ddf`: what both need, such as comparing names and reporting mistakes, is in `crates/edge-parse/`. The engine does not use it yet. Still missing: the meaning of the parameters, and an adapter which reads the lumps with `edge-lump`.
+- **Started:** `crates/edge-rts/` parses the text into a structure with maps, triggers and commands, following [this grammar](edge-rts-bnf.md). The result is a `RadScript` of `edge-core` for each trigger, with typed properties and actions. As in step 3, parsing changes nothing. `edge-rts` does not depend on `edge-ddf`: what both need, such as comparing names and reporting mistakes, is in `crates/edge-parse/`. The engine does not use it yet. Still missing: running the scripts, the checksum of each script for savegames, and an adapter which reads the lumps with `edge-lump`.
 - **Order of scripts.** `RadScriptService::load` returns scripts in the order of the files. In C++, triggers run in this order too, but `r_scripts` has the newest script first. This matters when a script is looked up by name and the name is used twice: the newest one is found.
 - The function pointer and `void *` in `rts_state_t` become one enum with the data of each action, for example `Action::MoveSector { tag, value, .. }`. The 27 `s_..._t` structures become its variants.
 - Savegames store the current state of a trigger as its position in the script. Give each state an index.
@@ -295,6 +298,9 @@ If a test fails, record the state checksum per object instead of per tic, and co
 - Load in two passes: create all elements, then resolve references by index. Store definitions and images by name.
 - Keep the checksums of the definitions and maps (`crc_check_t`), to warn when the WAD or DDF files have changed.
 - **Hubs use the same code** to remember visited levels. Players are not restored in that case.
+- **Identifiers:** save the `MobjId` of each object, and check every reference when loading. Objects and the renderer already do this. Players (`mobj`, `attacker`), scripts and sectors are still missing, see [data-structures.md](data-structures.md#identifiers-in-savegames).
+- **If the part of the renderer is missing or damaged,** show a warning with `warn!` and continue without it. If the part of the simulation is damaged, loading fails. Skins and lights must then come from the definitions, as for new objects: `MobjStore::loaded` does not send them.
+- **Two parts:** the state of the simulation, and that of the renderer (`RendererState`). Neither contains data of the other, see [data-structures.md](data-structures.md#state-of-the-renderer).
 - The `sv_*.cc` files remain the best list of what has to be saved. Go through them field by field.
 
 **Done when** a game continued from a save, or returning to a hub level, has the same checksums as the C++ version doing the same.
@@ -331,7 +337,8 @@ If a test fails, record the state checksum per object instead of per tic, and co
 - **OpenGL.** The code uses 62 OpenGL functions, nearly all from version 1.x. Create the bindings with `gl_generator` for the *compatibility* profile. `glow` does not offer `glBegin` and the matrix stack.
 - **Libraries.** `png`, `jpeg-decoder` and a small ported Targa reader. JPEG screenshots also need an encoder. Port `image_hq2x.cc` by script, as it is almost entirely a table of cases.
 - **Images are shared.** Surfaces, HUD and menus hold `image_c *`. Keep their addresses fixed until step 12.
-- **Influence on gameplay.** The simulation reads a few things from here, such as `r_zoomfov`, sky heights and image lookups. The wipe uses `M_Random`, which does not affect the simulation.
+- **Influence on gameplay.** The simulation reads a few things from here, such as `r_zoomfov`, sky heights and image lookups. The wipe uses `M_Random`, which bots and some effects of the simulation use too. Keep the number of calls the same until the comparison with C++ is complete, see question 26 in [rust-migration-20270101.md](rust-migration-20270101.md#random-numbers).
+- **Hovering things.** `GetHoverDZ` uses the memory address of an object. Use the `index` of its `MobjId` instead, spread over the whole circle with a multiplication. Otherwise, objects with neighbouring numbers move together.
 - After the port, the drawing lists (`drawsub_c`, `drawfloor_t`, `drawthing_t`) can become vectors that are cleared each frame.
 
 **Done when** screenshots match within the tolerance and speed has not dropped noticeably.
@@ -340,6 +347,7 @@ If a test fails, record the state checksum per object instead of per tic, and co
 
 `src/ui/`: `hu_*`, `am_map.cc`, `vm_*`, `con_*`, `m_menu.cc`, `m_option.cc`, `m_netgame.cc`, `m_misc.cc`, `m_cheat.cc`.
 
+- The automap is a layer of its own. `crates/edge-automap/` has its data and decides what is shown. Drawing and keys are missing.
 - The 93 native COAL functions are registered directly with the Rust VM. The C++ adapter from step 1 goes away.
 - `cvar_c` holds one value in three forms. Keep that, as the results of converting text to numbers are visible to users. All cvars go into one table.
 - `defaults[]` and the option menus store addresses of global variables. Use functions that read and write a field of `bridge_settings_t`.

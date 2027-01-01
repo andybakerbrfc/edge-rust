@@ -1,17 +1,22 @@
 //! Unit tests for `src/service/line_reader.rs`.
 
+use edge_core::domain::RadScriptAction;
 use edge_parse::domain::Strictness;
 
 use crate::common::{error, parse, trigger};
 
 #[test]
 fn a_backslash_joins_lines() {
-    let commands = trigger("TIP \"a\" \\\n  5\nWAIT \\\r\n 1T\nSLEEP").commands;
-    assert_eq!(commands[0].parameters, ["\"a\"", "5"]);
-    assert_eq!(commands[1].parameters, ["1T"]);
-    // the line where a command starts
-    let lines: Vec<u32> = commands.iter().map(|command| command.line).collect();
-    assert_eq!(lines, [3, 5, 7]);
+    let states = trigger("WAIT_UNTIL_DEAD a \\\n  b\nWAIT \\\r\n 1T\nSLEEP").states;
+    let monsters = vec!["a".to_owned(), "b".to_owned()];
+    assert_eq!(states[0].action, Some(RadScriptAction::WaitUntilDead { monsters }));
+    assert_eq!((&states[1].action, states[1].tics), (&Some(RadScriptAction::Sleep), 1));
+}
+
+#[test]
+fn a_mistake_is_in_the_line_where_its_command_starts() {
+    let error = parse("START_MAP A \\\n\nFOO \\\n 1", Strictness::Strict).unwrap_err();
+    assert!(error.contains("near line 3 of"), "{error}");
 }
 
 #[test]

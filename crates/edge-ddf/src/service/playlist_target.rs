@@ -1,5 +1,5 @@
-use edge_core::domain::{MusicFormat, MusicSource, PlaylistEntry};
-use edge_parse::domain::{SourceProblem, leading_integer};
+use edge_core::domain::{Definitions, MusicFormat, MusicSource, PlaylistEntry};
+use edge_parse::domain::{SourceProblem, leading_integer, same_name};
 
 use crate::service::entry_target::EntryTarget;
 use crate::service::value_reader::ValueReader;
@@ -7,7 +7,12 @@ use crate::service::value_reader::ValueReader;
 impl EntryTarget for PlaylistEntry {
     const FILE: &str = "playlist.ddf";
     const LABEL: &str = "playlist";
-    const FIELDS: &[&str] = &["MUSICINFO"];
+
+    type Notes = ();
+
+    fn models(definitions: &mut Definitions) -> &mut Vec<PlaylistEntry> {
+        &mut definitions.playlist
+    }
 
     fn with_name(name: &str, reader: &ValueReader) -> Result<PlaylistEntry, SourceProblem> {
         let number = leading_integer(name, 10);
@@ -17,22 +22,30 @@ impl EntryTarget for PlaylistEntry {
         Ok(PlaylistEntry::new(number))
     }
 
-    fn is_same(&self, other: &PlaylistEntry) -> bool {
-        self.number == other.number
+    fn shown_name(&self, entry_name: &str) -> String {
+        entry_name.to_owned()
     }
 
-    fn reset(&mut self) {
-        *self = PlaylistEntry::new(self.number);
+    fn find(models: &[PlaylistEntry], new: &PlaylistEntry) -> Option<usize> {
+        models.iter().position(|model| model.number == new.number)
+    }
+
+    fn reset(&mut self, new: PlaylistEntry) {
+        *self = new;
     }
 
     /// Parses the music information given: `format:source:info`
     /// (`DDF_MusicParseInfo`).
     fn set(
         &mut self,
-        _field: &str,
+        _notes: &mut (),
+        field: &str,
         value: &str,
         reader: &ValueReader,
-    ) -> Result<(), SourceProblem> {
+    ) -> Result<bool, SourceProblem> {
+        if !same_name(field, "MUSICINFO") {
+            return Ok(false);
+        }
         let (format, rest) = split_part(value, reader)?;
         self.format = match format.to_ascii_uppercase().as_str() {
             "UNKNOWN" => MusicFormat::Unknown,
@@ -62,12 +75,7 @@ impl EntryTarget for PlaylistEntry {
 
         // Remained is the string reference: filename/lumpname/track-number
         self.info = rest.to_owned();
-        Ok(())
-    }
-
-    fn finish(&mut self, _reader: &ValueReader) -> Result<(), SourceProblem> {
-        // nothing needed
-        Ok(())
+        Ok(true)
     }
 }
 

@@ -26,7 +26,9 @@
 #ifndef __L_GLBSP__
 #define __L_GLBSP__
 
-bool GB_BuildNodes(const char *filename, const char *outname);
+// Implemented in Rust: see crates/edge-bsp-gen and src/node_builder.rs
+
+extern "C" bool GB_BuildNodes(const char *filename, const char *outname);
 
 #endif  // __L_GLBSP__
 

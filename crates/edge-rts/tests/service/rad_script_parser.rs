@@ -1,36 +1,34 @@
 //! Unit tests for `src/service/rad_script_parser.rs`.
 
 use edge_parse::domain::Strictness;
-use edge_rts::domain::{RadScriptBlock, RadScriptShape};
+use edge_rts::domain::RadScriptBlock;
 
-use crate::common::{error, parse, tip, trigger};
+use crate::common::{error, parse, trigger, words};
 
 #[test]
 fn reads_maps_triggers_and_commands() {
-    let text = "START_MAP e1m1\nRECT_TRIGGER 1 2 3 4\nNAME x\nEND_RADIUS_TRIGGER\nEND_MAP\n#CLEARALL";
+    let text = "START_MAP e1m1\nRECT_TRIGGER 1 2 3 4\nNAME x\nEND_RADIUS_TRIGGER\nEND_MAP
+        #CLEARALL";
     let file = parse(text, Strictness::Strict).unwrap();
     let [RadScriptBlock::Map(map), RadScriptBlock::ClearAll] = &file.blocks[..] else {
         panic!("{file:?}");
     };
     assert_eq!(map.name, "E1M1");
-    let trigger = &map.triggers[0];
-    assert_eq!((trigger.shape, trigger.line), (RadScriptShape::Rect, 2));
-    assert_eq!(trigger.parameters, ["1", "2", "3", "4"]);
-    assert_eq!((trigger.commands[0].name, trigger.commands[0].line), ("NAME", 3));
+    assert_eq!(map.scripts[0].name.as_deref(), Some("x"));
 }
 
 #[test]
 fn defines_replace_parameters() {
-    let commands = trigger("#DEFINE Time 5T\nWAIT time").commands;
-    assert_eq!(commands[0].parameters, ["5T"]);
-    assert_eq!(tip("time"), ["time"]);
+    let states = trigger("#DEFINE Time 5T\nWAIT time\nSLEEP").states;
+    assert_eq!(states[0].tics, 5);
+    assert_eq!(words("time"), ["time"]);
 }
 
 #[test]
 fn changing_a_define_has_no_effect() {
     // As in the C++ code, `A` is replaced in the second #DEFINE too.
-    let commands = trigger("#DEFINE A 1\n#DEFINE A 2\nWAIT A").commands;
-    assert_eq!(commands[0].parameters, ["1"]);
+    let states = trigger("#DEFINE A 1T\n#DEFINE A 2T\nWAIT A\nSLEEP").states;
+    assert_eq!(states[0].tics, 1);
 }
 
 #[test]

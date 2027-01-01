@@ -18,6 +18,30 @@ They are **kept for now**, so that the Rust code can be compared with the C++ co
 | 10 | [Hyphens in the names of DDF entries are ignored](#10-hyphens-in-the-names-of-ddf-entries-are-ignored) | Replaced textures of TNT and Plutonia | Kept |
 | 11 | [The last name in Boom's `ANIMATED` lump is not cut off](#11-the-last-name-in-booms-animated-lump-is-not-cut-off) | Damaged lumps | Kept |
 | 12 | [Sounds with long names are mixed up](#12-sounds-with-long-names-are-mixed-up) | Add-ons with such sounds | Kept |
+| 13 | [Levels cannot be extended or used as a template](#13-levels-cannot-be-extended-or-used-as-a-template) | Add-ons with such levels | Kept |
+| 14 | [Things share the benefits of their template](#14-things-share-the-benefits-of-their-template) | DDF files with templates and benefits | Kept |
+| 15 | [A pickup message after a template destroys the message of the template](#15-a-pickup-message-after-a-template-destroys-the-message-of-the-template) | DDF files with such things | Kept in C++, not in Rust |
+| 16 | [An unknown reference point reads past the end of a table](#16-an-unknown-reference-point-reads-past-the-end-of-a-table) | Mistakes in `SECTORS.DDF` and `LINES.DDF` | Kept in C++, not in Rust |
+| 17 | [The pickup effect of a powerup belongs to another powerup](#17-the-pickup-effect-of-a-powerup-belongs-to-another-powerup) | Nothing yet, the effect is not implemented | Kept |
+| 18 | [Berserk in an RTS script changes a thing](#18-berserk-in-an-rts-script-changes-a-thing) | RTS scripts with `POWERUP_BERSERK` | Kept in C++, not in Rust |
+| 19 | [A level with an unknown episode gives no warning](#19-a-level-with-an-unknown-episode-gives-no-warning) | Mistakes in `LEVELS.DDF` | Kept in C++, not ported yet |
+| 20 | [More languages than texts end the program](#20-more-languages-than-texts-end-the-program) | Very small `LANGUAGE.LDF` files | Kept in C++, not in Rust |
+| 21 | [The message for a bad `PATH_EVENT` reads a missing parameter](#21-the-message-for-a-bad-path_event-reads-a-missing-parameter) | Mistakes in RTS scripts | Kept in C++, not in Rust |
+| 22 | [A respawned monster fades away again](#22-a-respawned-monster-fades-away-again) | Monsters which fade when they die | Kept, not ported yet |
+| 23 | [A muzzle flash stops the movement of a weapon model](#23-a-muzzle-flash-stops-the-movement-of-a-weapon-model) | Add-ons with 3D models for weapons | Kept |
+| 24 | [An extrafloor can be put inside the highest one](#24-an-extrafloor-can-be-put-inside-the-highest-one) | Mistakes in levels | Kept |
+| 25 | [The key of an upgraded weapon stays lit](#25-the-key-of-an-upgraded-weapon-stays-lit) | Add-ons with weapon upgrades | Kept, not ported yet |
+| 26 | [`ZOOM_FOV` of a weapon has the wrong unit](#26-zoom_fov-of-a-weapon-has-the-wrong-unit) | Add-ons with such weapons | Kept |
+| 27 | [A ceiling can move into an extrafloor](#27-a-ceiling-can-move-into-an-extrafloor) | Levels with both | Kept, not ported yet |
+| 28 | [A mark on the automap can be invisible](#28-a-mark-on-the-automap-can-be-invisible) | Marks at one place | Kept |
+| 29 | [The option for more blood can break the playback of a game](#29-the-option-for-more-blood-can-break-the-playback-of-a-game) | Demos and network games with this option | Kept, not ported yet |
+| 30 | [A level which is in a WAD twice is built twice](#30-a-level-which-is-in-a-wad-twice-is-built-twice) | WADs with such levels | Kept |
+| 31 | [The vector `'0 0 0'` in a COAL script can have another value](#31-the-vector-0-0-0-in-a-coal-script-can-have-another-value) | `math.normalize`, and add-ons with own scripts | Kept |
+| 32 | [A text in a COAL script can be mistaken for a symbol](#32-a-text-in-a-coal-script-can-be-mistaken-for-a-symbol) | COAL scripts with texts such as `")"` | Kept |
+| 33 | [Parameters of a COAL function get the wrong names](#33-parameters-of-a-coal-function-get-the-wrong-names) | Functions with a function as parameter | Kept |
+| 34 | [A COAL error leaves values on the stack](#34-a-coal-error-leaves-values-on-the-stack) | Nothing yet, EDGE ends after such an error | Kept |
+| 35 | [COAL accepts calls without parameters](#35-coal-accepts-calls-without-parameters) | Mistakes in COAL scripts | Kept |
+| 36 | [Mistakes in COAL scripts can crash the program](#36-mistakes-in-coal-scripts-can-crash-the-program) | Mistakes in COAL scripts | Not in Rust |
 
 ## 1. `PNAMES` of the main WAD is not used
 
@@ -290,3 +314,305 @@ if (strncasecmpwild(name, si->name.c_str(), 8) == 0)
 **Possible fix.** Compare whole names, and ignore underscores.
 
 **Effect of the fix.** Add-ons which use a long name cut off after eight characters would lose the sound.
+
+## 13. Levels cannot be extended or used as a template
+
+**What happens.** `[++MAP01]` and `TEMPLATE=MAP01;` in `LEVELS.DDF` always end the program, with "Unknown level to extend" or "Unknown level template". Both work for all other kinds of definitions.
+
+If a level is defined twice, the list contains both. This does no harm, because the last one is found.
+
+**Cause.** `mapdef_container_c::Lookup` in `cpp/ddf/level.cc` ignores levels without an episode. But `DDF_LevelCleanUp` sets the episodes only after all files were read, so no level is found before that:
+
+```cpp
+// ignore maps with unknown episode_name
+if (! m->episode)
+	continue;
+```
+
+**In Rust.** `crates/edge-ddf` does the same on purpose. The test `earlier_levels_are_never_found` records it.
+
+**Possible fix.** Look for the level without this check while reading the files.
+
+**Effect of the fix.** None for existing files, as those which use it do not work.
+
+## 14. Things share the benefits of their template
+
+**What happens.** If a thing uses another one as a `TEMPLATE` and then adds a benefit or a pickup effect, the template and all other things made from it get it too.
+
+An empty list is not affected.
+
+**Cause.** `mobjtype_c::CopyDetail` in `cpp/ddf/thing.cc` copies the pointer to the first element of each linked list, not the list:
+
+```cpp
+pickup_benefits = src.pickup_benefits;
+```
+
+**In Rust.** `crates/edge-ddf` does the same on purpose, with `SharedList` in `crates/edge-core`. The test `a_template_shares_its_lists` records it.
+
+**Possible fix.** Copy the elements. In Rust, replace `SharedList` by `Vec`.
+
+**Effect of the fix.** The templates would keep their own benefits. Add-ons may have been balanced with the wrong ones.
+
+## 15. A pickup message after a template destroys the message of the template
+
+**What happens.** If a thing uses a `TEMPLATE` with a `PICKUP_MESSAGE`, and then sets its own, the message of the template is deleted from memory. What the template shows afterwards is undefined.
+
+**Cause.** `pickup_message` is only a pointer, which `CopyDetail` copies. `DDF_MainGetString` treats it as a `epi::strent_c`, which deletes the old text before it stores the new one.
+
+**In Rust.** Each thing has its own text.
+
+**Possible fix.** Make `pickup_message` a `epi::strent_c`.
+
+## 16. An unknown reference point reads past the end of a table
+
+**What happens.** An unknown word for a height, such as `DEST_REF=FLOR;`, should give the warning "Unknown Reference Point". Instead, the program continues to read behind the table and can crash.
+
+**Cause.** `reference_types` in `cpp/ddf/sector.cc` has no last entry `{NULL, 0, 0}`, unlike all similar tables.
+
+**In Rust.** `crates/edge-ddf` gives the warning.
+
+**Possible fix.** Add the last entry.
+
+## 17. The pickup effect of a powerup belongs to another powerup
+
+**What happens.** `PICKUP_EFFECT = "POWERUP_ACIDSUIT(1)"` creates an effect for the automap. From the third name on, each effect belongs to the next powerup. The last one, `POWERUP_SCUBA`, belongs to a powerup which does not exist.
+
+This cannot be seen, because the game ignores these effects (`FIXME` in `cpp/src/p_inter.cc`).
+
+**Cause.** `DDF_MobjGetPickupEffect` in `cpp/ddf/thing.cc` passes the position in the table `powertype_names` instead of the powerup. The table has two names for Berserk, so the numbers differ:
+
+```cpp
+BA_ParsePowerupEffect(fx_list, num_vals, p, temp.amount, parambuf);
+```
+
+The number of parameters is not checked either. If one is missing, the effect contains a random number.
+
+**In Rust.** `crates/edge-ddf` has the same wrong powerups. The test `the_effect_of_a_powerup_is_for_another_one` records it. A missing number is 0.
+
+**Possible fix.** Pass `powertype_names[p].flags`.
+
+## 18. Berserk in an RTS script changes a thing
+
+**What happens.** `GIVE_BENEFIT POWERUP_BERSERK(60)` in an RTS script gives the powerup to the players, but does not switch to the fist. Instead, the last thing of `THINGS.DDF` gets two more pickup effects: whoever picks it up switches to the fist.
+
+**Cause.** `DDF_MobjGetBenefit` in `cpp/ddf/thing.cc` is also used for RTS scripts, but adds the effects to the thing which is being read, `dynamic_mobj`. This still points to the last thing.
+
+**In Rust.** `crates/edge-rts` cannot change definitions, so it only returns the benefit.
+
+**Possible fix.** Return the effects with the benefit, and use them in the script.
+
+## 19. A level with an unknown episode gives no warning
+
+**What happens.** A level with an unknown `EPISODE` cannot be found in the game, and nothing says why.
+
+**Cause.** `DDF_LevelCleanUp` in `cpp/ddf/level.cc` has a warning for this, but checks the name instead of the result. The name is never missing:
+
+```cpp
+m->episode = gamedefs.Lookup(m->episode_name.c_str());
+
+if (! m->episode_name)      // should be m->episode
+```
+
+**In Rust.** Levels contain the name of their episode. Checking it is not ported yet.
+
+**Possible fix.** Check `m->episode`.
+
+## 20. More languages than texts end the program
+
+**What happens.** If the language files define more languages than texts, the program writes behind the end of an array and can crash. The standard file has hundreds of texts, so this only affects tests.
+
+**Cause.** `LoadLanguageReferences` in `cpp/ddf/language.cc` creates one list for each text, but there is one for each language:
+
+```cpp
+values = new epi::strbox_c[refs.GetSize()];     // should be choices.GetSize()
+```
+
+**In Rust.** `crates/edge-ddf` has one list for each language.
+
+**Possible fix.** As in the comment above.
+
+## 21. The message for a bad `PATH_EVENT` reads a missing parameter
+
+**What happens.** `PATH_EVENT :5` has no label, which is an error. The message can contain anything, or the program crashes before it is shown.
+
+**Cause.** `RAD_ParsePathEvent` in `cpp/src/rad_pars.cc` prints `pars[2]`, but the command has only `pars[1]`.
+
+**In Rust.** The message of `crates/edge-rts` contains the label.
+
+**Possible fix.** Use `pars[1]`.
+
+## 22. A respawned monster fades away again
+
+**What happens.** If monsters respawn where they died, a monster which became invisible when it died appears, and then slowly fades away again. It stays invisible while it fights.
+
+This was found by reading the code, not by playing.
+
+**Cause.** `ResurrectRespawn` in `cpp/src/p_mobj.cc` sets the current visibility, but not the one it approaches in each tic (`vis_target`). `P_BringCorpseToLife` in `cpp/src/p_action.cc`, which the Arch-vile uses, does the opposite, which is correct: the monster appears slowly.
+
+**In Rust.** Not ported yet.
+
+**Possible fix.** Also set `vis_target`.
+
+## 23. A muzzle flash stops the movement of a weapon model
+
+**What happens.** A 3D model of a weapon moves smoothly from one frame to the next. When the muzzle flash appears or changes, the weapon jumps to its new frame at once.
+
+This and the following bugs were found by reading the code, not by playing.
+
+**Cause.** The weapon and its flash are separate sprites, but `P_SetPsprite` in `cpp/src/p_weapon.cc` uses one `weapon_last_frame` for both. The flash resets it.
+
+**In Rust.** `Rplayer` in `crates/edge-renderer` also has one value for both (`last_weapon_state`).
+
+**Possible fix.** One value for each sprite.
+
+## 24. An extrafloor can be put inside the highest one
+
+**What happens.** An extrafloor which overlaps another one is an error. If it overlaps only the highest one, there is no message, and the level starts with both.
+
+**Cause.** The loop in `P_ExtraFloorFits` in `cpp/src/p_maputl.cc` ends before the last extrafloor:
+
+```cpp
+for (ef=sec->bottom_ef; ef && ef->higher; ef=ef->higher)    // should be only "ef"
+```
+
+**In Rust.** `SectorStore::extra_floor_fits` in `crates/edge-playsim` does the same.
+
+**Possible fix.** Check all of them. Levels which work today could then end with an error, so a warning may be better.
+
+## 25. The key of an upgraded weapon stays lit
+
+**What happens.** A new weapon can replace an older one (`UPGRADES`). If they are on different number keys, the status bar still shows the key of the old weapon as available, until the player gets or loses another weapon.
+
+**Cause.** `P_AddWeapon` in `cpp/src/p_user.cc` calls `P_UpdateAvailWeapons` before it takes the old weapon away.
+
+**In Rust.** `P_AddWeapon` is not ported yet. `Player` keeps the lit keys as a separate value, so that it can do the same.
+
+**Possible fix.** Call `P_UpdateAvailWeapons` at the end.
+
+## 26. `ZOOM_FOV` of a weapon has the wrong unit
+
+**What happens.** A weapon with its own `ZOOM_FOV` shows a wrong view when zooming, and does not zoom at all with 180 degrees or more. The zoom of other weapons is right, because it comes from the setting `r_zoomfov`.
+
+**Cause.** The DDF parser stores an angle, where a full turn is 2^32 (`DDF_MainGetAngle`). The player has an `int`, and `cpp/src/r_render.cc` expects degrees. 10 degrees become 119,304,647.
+
+**In Rust.** The definition has an `Angle`. `zoom_fov` of the player is a plain number, as in C++.
+
+**Possible fix.** Convert the angle to degrees when the player zooms.
+
+## 27. A ceiling can move into an extrafloor
+
+**What happens.** A ceiling which moves down should stop at the highest extrafloor below it. It moves on into the extrafloor.
+
+**Cause.** `P_CheckSolidSectorMove` in `cpp/src/p_map.cc` has a wrong sign. `dh` is negative when moving down, so this looks at a place above the ceiling:
+
+```cpp
+(sec->c_h - dh < sec->top_ef->top_h)    // should be c_h + dh
+```
+
+**In Rust.** Not ported yet.
+
+**Possible fix.** Use `+`. Levels may depend on the current behaviour.
+
+## 28. A mark on the automap can be invisible
+
+**What happens.** A mark which the player sets on the automap is not shown if its x coordinate is exactly -777. The message still says that it was set.
+
+**Cause.** `cpp/src/am_map.cc` uses this x coordinate for "no mark" (`NO_MARK_X`).
+
+**In Rust.** `AutomapView::marks` in `crates/edge-automap` leaves out such a mark too.
+
+**Possible fix.** Remove the comparison. The Rust code already has an `Option` for marks which are not set.
+
+## 29. The option for more blood can break the playback of a game
+
+**What happens.** With the option "Blood" on, the same input can lead to another course of the game. Monsters then decide differently, for example.
+
+**Cause.** `P_SpawnBlood` in `cpp/src/p_mobj.cc` chooses the number of drops with `M_Random`, but each drop takes numbers from `P_Random`. `M_Random` is not for anything that influences the game: sounds and menus use it too, and only the state of `P_Random` is set at the start of a game (`random_seed`). So another number of drops shifts all later results of `P_Random`.
+
+With the option off there is always one drop, and this cannot happen.
+
+**In Rust.** Not ported yet.
+
+**Possible fix.** Choose the number of drops with `P_Random`. This changes the course of games with this option.
+
+## 30. A level which is in a WAD twice is built twice
+
+**What happens.** If a WAD has two levels with the same name, the log says that the second one is skipped. It is built and written to the GWA file all the same. A lump of another kind with the name of a level, such as `MAP01`, is taken for a level as well. This only gives a warning about missing vertices.
+
+**Cause.** `DetermineLevelNames` in glBSP (`wad.c`) writes the message, but the next step compares each lump only with the list of names.
+
+**In Rust.** `crates/edge-bsp-gen` does the same, so that the GWA files are identical.
+
+**Possible fix.** Remember the position of each level instead of its name.
+
+## 31. The vector `'0 0 0'` in a COAL script can have another value
+
+**What happens.** `'0 0 0'` gets the value of the first vector in the scripts which has zero as x. The script API uses `'0 1 0'` in `math.gety`, so `math.normalize` returns `'0 1 0'` instead of `'0 0 0'` for a vector without length. This affects only values in expressions: `constant BLACK = '0 0 0'` is right.
+
+**Cause.** The compiler uses equal values only once. `FindLiteral` in `c_compile.cc` compared y and z at the wrong place, one and two bytes after x instead of one and two numbers:
+
+```cpp
+G_FLOAT(cn->ofs+1) == comp.literal_value[1]    // ofs counts bytes
+```
+
+If x is zero, these bytes are zero too. If it is not, no vector is ever found to be equal, which only wastes memory.
+
+**In Rust.** `is_same` in `crates/edge-coal/src/service/compiler.rs` has the same result.
+
+**Possible fix.** Compare all three numbers. The function then is `earlier == new`.
+
+## 32. A text in a COAL script can be mistaken for a symbol
+
+**What happens.** `print(")")` gives the error "expected ; got )". Other texts which consist of one symbol or keyword can cause this as well, where the compiler looks for this symbol.
+
+**Cause.** The compiler stores texts without their quotes, and compares only the characters (`LEX_Check`), not the kind of token.
+
+**In Rust.** `crates/edge-coal` does the same.
+
+**Possible fix.** Compare the kind of token too.
+
+## 33. Parameters of a COAL function get the wrong names
+
+**What happens.** If a parameter is itself a function with parameters, their names replace the names of the first parameters. In `function f(a, b, c : void(float x, float y))`, the first two parameters are called `x` and `y`.
+
+**Cause.** `PAR_ParseType` and `GLOB_Function` in `c_compile.cc` wrote to the same list, `comp.parm_names`.
+
+**In Rust.** `crates/edge-coal` does the same.
+
+**Possible fix.** Give each list of parameters its own names.
+
+## 34. A COAL error leaves values on the stack
+
+**What happens.** After an error, the next scripts have less space for their variables. After some errors, each script stops with "locals stack overflow".
+
+**Cause.** `RunError` in `c_execute.cc` reset `call_depth`, but not `stack_depth`.
+
+**In Rust.** `crates/edge-coal` does the same.
+
+**Possible fix.** Set the depth of the stack back to zero in `Execution::execute`.
+
+## 35. COAL accepts calls without parameters
+
+**What happens.** `f()` is accepted for a function which needs parameters. They then have the values which happen to be on the stack. Calls with too few parameters are only found if there is at least one.
+
+**Cause.** `EXP_FunctionCall` in `c_compile.cc` counted the parameters only if `)` did not follow.
+
+**In Rust.** `crates/edge-coal` does the same.
+
+**Possible fix.** Compare the number of parameters in each call.
+
+## 36. Mistakes in COAL scripts can crash the program
+
+**What happens.** These mistakes crashed the C++ version:
+
+- the first word of a script is not valid
+- an error before the `{` of a function in a module
+- a function without result is used as condition
+- a very large number is added to a text, or a text grows without end
+- a script calls itself so often that the parameters no longer fit on the stack
+
+**Cause.** `c_compile.cc` and `c_execute.cc` did not check these cases. The first one was an exception which nothing caught.
+
+**In Rust.** The script stops with a message, as after other errors.
+
+**Possible fix.** None needed.

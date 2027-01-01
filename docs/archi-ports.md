@@ -469,9 +469,9 @@ For the later steps of the migration:
 
 | Component | Goes to |
 |---|---|
-| glBSP | `edge-domain`: node building is a pure algorithm |
+| glBSP | Done: its own crate, `edge-bsp-gen` |
 | WAD, DDF and RTS readers | `edge-adapters`: each is an external format, converted to domain types |
-| COAL | `edge-adapters`, behind a script port |
+| COAL | Done: its own crate, `edge-coal` |
 | Simulation | `edge-engine` first, then `edge-domain` |
 | Savegames | `edge-adapters`, with DTOs for the file format |
 | Sound, music, renderer, SDL | `edge-adapters`, one module for each |
@@ -487,7 +487,7 @@ For the later steps of the migration:
 
 1. **Create the workspace** with the ten crates and the architecture test. Move `bridge.rs`, `build.rs` and `random.rs`. The gameplay tests must give the same results.
 2. **Move startup** as in the worked example, one command at a time.
-3. **Write new code in its layer.** glBSP (step 1 of the migration) has no shared memory with the game, so it can go straight to its final crate.
+3. **Write new code in its layer.** glBSP (step 1 of the migration) had no shared memory with the game, so it went straight to its final crate.
 4. **Translate the simulation into `edge-engine`,** file by file, as already planned.
 5. **Move it to `edge-domain`** once its pointers are gone.
 

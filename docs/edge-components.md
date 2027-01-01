@@ -924,6 +924,8 @@ Parsers for the text files that define the game: things, weapons, attacks, line 
 
 ## 9. glBSP
 
+**Moved to Rust** on 01/01/2027, to `crates/edge-bsp-gen`. This section describes the former C++ code in `cpp/glbsp`.
+
 Builds GL nodes for a WAD and writes them to a GWA file. Plain C, no dependency on the engine. `cmdline/` is the stand-alone program.
 
 24 files, 11,532 lines.
@@ -1005,6 +1007,8 @@ Some type names are the same as in the engine (`sector_t`, `seg_t`, `node_t`, ..
 | `glbsp_ret_e` | `cpp/glbsp/src/glbsp.h:212` | `GLBSP_E_OK`, `GLBSP_E_Unknown`, `GLBSP_E_BadArgs`, `GLBSP_E_BadInfoFixed`, `GLBSP_E_ReadError`, `GLBSP_E_WriteError`, `GLBSP_E_Cancelled` |
 
 ## 10. COAL virtual machine
+
+**Moved to Rust** on 01/01/2027, to `crates/edge-coal`. This section describes the former C++ code in `cpp/coal`.
 
 A small script language derived from QuakeC: compiler and bytecode interpreter. The engine uses it only through `vm_c` and `CreateVM`.
 

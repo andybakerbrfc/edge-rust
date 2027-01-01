@@ -25,7 +25,17 @@ name = "edge"
 version = "1.35.0"
 dependencies = [
  "cc",
+ "edge-bsp-gen",
+ "edge-coal",
  "log",
+]
+
+[[package]]
+name = "edge-automap"
+version = "0.1.0"
+dependencies = [
+ "edge-bsp",
+ "edge-core",
 ]
 
 [[package]]
@@ -33,6 +43,28 @@ name = "edge-boom"
 version = "0.1.0"
 dependencies = [
  "edge-core",
+ "log",
+]
+
+[[package]]
+name = "edge-bsp"
+version = "0.1.0"
+dependencies = [
+ "edge-core",
+]
+
+[[package]]
+name = "edge-bsp-gen"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "log",
+]
+
+[[package]]
+name = "edge-coal"
+version = "0.1.0"
+dependencies = [
  "log",
 ]
 
@@ -50,6 +82,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "edge-hud"
+version = "0.1.0"
+dependencies = [
+ "edge-core",
+ "edge-parse",
+]
+
+[[package]]
 name = "edge-lump"
 version = "0.1.0"
 dependencies = [
@@ -61,15 +101,42 @@ dependencies = [
 name = "edge-parse"
 version = "0.1.0"
 dependencies = [
+ "edge-core",
  "log",
+]
+
+[[package]]
+name = "edge-playsim"
+version = "0.1.0"
+dependencies = [
+ "edge-automap",
+ "edge-core",
+ "edge-hud",
+ "edge-renderer",
+ "edge-sfx",
+]
+
+[[package]]
+name = "edge-renderer"
+version = "0.1.0"
+dependencies = [
+ "edge-core",
 ]
 
 [[package]]
 name = "edge-rts"
 version = "0.1.0"
 dependencies = [
+ "edge-core",
  "edge-parse",
  "log",
+]
+
+[[package]]
+name = "edge-sfx"
+version = "0.1.0"
+dependencies = [
+ "edge-core",
 ]
 
 [[package]]

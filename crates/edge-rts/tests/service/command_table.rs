@@ -4,8 +4,9 @@ use crate::common::{error, trigger};
 
 #[test]
 fn names_can_be_written_in_several_ways() {
-    let commands = trigger("TipSetPos 1 2\ntip_set_pos 1 2").commands;
-    assert!(commands.iter().all(|command| command.name == "TIP_SET_POS"));
+    let states = trigger("TipSetPos 1% 2%\ntip_set_pos 1% 2%").states;
+    assert_eq!(states.len(), 2);
+    assert_eq!(states[0], states[1]);
 }
 
 #[test]

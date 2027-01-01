@@ -7,4 +7,5 @@ license = "GPL-2.0-or-later"
 publish = false
 
 [dependencies]
+edge-core = { path = "../edge-core" }
 log = "0.4.35"

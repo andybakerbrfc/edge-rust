@@ -1,0 +1,11 @@
+[package]
+name = "edge-hud"
+version = "0.1.0"
+edition = "2024"
+description = "The status bar and the data of its scripts"
+license = "GPL-2.0-or-later"
+publish = false
+
+[dependencies]
+edge-core = { path = "../edge-core" }
+edge-parse = { path = "../edge-parse" }

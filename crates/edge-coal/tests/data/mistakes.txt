@@ -1,0 +1,45 @@
+compiled
+COAL: script:4: expected global definition, got nonsense
+COAL: script:6: expected ; got a
+COAL: script:7: type mismatch for b
+COAL: script:8: type mismatch for c
+COAL: script:9: expected value for var, got a
+COAL: script:11: expected = got constant
+COAL: script:13: type mismatch on redeclaration of f
+COAL: script:14: identifier too long
+COAL: script:15: unfinished string
+COAL: script:16: bad vector
+COAL: script:19: expected identifier, got =
+COAL: script:20: parameter x redeclared
+COAL: script:23: return with value in void function
+COAL: script:24: functions must be global
+COAL: script:29: type mismatch for return
+COAL: script:30: functions must be global
+COAL: script:34: missing return at end of function f5
+COAL: script:38: unknown identifier: missing
+COAL: script:39: assignment to a constant
+COAL: script:41: type mismatch in assignment
+COAL: script:43: type mismatch for +
+COAL: script:44: expected = got +
+COAL: script:45: not a function before ()
+COAL: script:46: unknown identifier: g2
+COAL: script:47: functions must be global
+COAL: script:48: constants must be global
+COAL: script:49: unknown variable in for loop: none
+COAL: script:50: unknown variable in for loop: ok
+COAL: script:51: unknown variable in for loop: ok
+COAL: script:53: vector x/y/z access not yet implemented
+COAL: script:54: unknown identifier: mod
+COAL: script:55: unknown punctuation: @
+COAL: script:56: too many parameters (expected 1)
+COAL: script:57: type mismatch on parameter 1
+COAL: script:59: expected ; got )
+COAL: script:60: expected ; got -5
+COAL: script:61: expected ; got ok
+COAL: script:66: expected global definition, got nonsense
+COAL: script:68: modules cannot contain other modules
+errors
+run last
+show 1 3ff0000000000000
+show 1 3ff0000000000000
+done

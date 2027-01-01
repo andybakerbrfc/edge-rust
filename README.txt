@@ -2,7 +2,7 @@
 EDGE 1.35 README.TXT
 ====================
 
-Welcome to EDGE, the Enhanced Doom Game Engine.
+Welcome to EDGE, the Enhanced Doom Gaming Engine.
 
 Website: http://edge.sourceforge.net
 

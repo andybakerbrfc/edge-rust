@@ -18,7 +18,7 @@
 
 #include "i_defs.h"
 
-#include "coal/coal.h"
+#include "vm_rust.h"
 
 #include "epi/file.h"
 #include "epi/filesystem.h"
@@ -43,22 +43,6 @@
 
 // user interface VM
 coal::vm_c *ui_vm;
-
-
-void VM_Printer(const char *msg, ...)
-{
-	static char buffer[1024];
-
-	va_list argptr;
-
-	va_start(argptr, msg);
-	vsnprintf(buffer, sizeof(buffer), msg, argptr);
-	va_end(argptr);
-
-	buffer[sizeof(buffer)-1] = 0;
-
-	I_Printf("COAL: %s", buffer);
-}
 
 
 void VM_SetFloat(coal::vm_c *vm, const char *name, double value)
@@ -322,9 +306,7 @@ void VM_RegisterBASE(coal::vm_c *vm)
 
 void VM_InitCoal()
 {
-	ui_vm = coal::CreateVM();
-
-	ui_vm->SetPrinter(VM_Printer);
+	ui_vm = new coal::vm_c;
 
 	VM_RegisterBASE(ui_vm);
 	VM_RegisterHUD();

@@ -1,0 +1,10 @@
+[package]
+name = "edge-renderer"
+version = "0.1.0"
+edition = "2024"
+description = "Draws the game world"
+license = "GPL-2.0-or-later"
+publish = false
+
+[dependencies]
+edge-core = { path = "../edge-core" }

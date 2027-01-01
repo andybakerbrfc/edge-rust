@@ -35,6 +35,7 @@ unsafe extern "C" {
         bots: c_int,
     );
     unsafe fn bridge_try_run_tics(fresh: *mut bool) -> c_int;
+    unsafe fn bridge_node_message(message: *const c_char);
 
     // startup and shutdown
     pub safe fn bridge_early_init(allow_core_dump: bool);
@@ -47,6 +48,7 @@ unsafe extern "C" {
     pub safe fn bridge_system_startup();
     pub safe fn bridge_startup_complete();
     pub safe fn bridge_shutdown();
+    pub safe fn bridge_node_progress(percent: c_int);
     pub safe fn bridge_global_progress(step: c_int, size: c_int, total: c_int);
     pub safe fn bridge_turbo_message(scale: c_int);
     pub safe fn bridge_set_turbo(scale: c_int);
@@ -128,6 +130,12 @@ pub fn I_Printf(message: &str) {
 pub fn I_Debugf(message: &str) {
     let message = to_c(message.as_bytes());
     unsafe { bridge_debug(message.as_ptr()) }
+}
+
+/// Shows on the startup screen what the node builder does.
+pub fn E_NodeMessage(message: &str) {
+    let message = to_c(message.as_bytes());
+    unsafe { bridge_node_message(message.as_ptr()) }
 }
 
 pub fn set_directories(dirs: &Directories) {

@@ -80,7 +80,7 @@ From here on, the words are the smallest parts. `rad_script_parser.rs` checks th
 
 ## Step 3: Commands
 
-`edge-rts` checks the names and the number of parameters, see `command_table.rs`. It returns the parameters as text. What they must contain is not checked yet, so these rules describe the C++ code.
+`edge-rts` checks the names and the number of parameters first, see `command_table.rs`. `script_builder.rs` then reads the properties, and `action_reader.rs` the actions. The result is a `RadScript` of `edge-core`.
 
 ### Properties
 
