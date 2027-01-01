@@ -52,6 +52,7 @@ These do not occur with the WADs and scripts of the games:
 - **Damaged WADs.** A lump with a negative position counts as missing. C++ read whatever came next in the file.
 - **Errors when writing the GWA file** end the program with a message. In C++ they were only warnings.
 - **Variables without a value** in COAL scripts can contain another number than in C++, where it was the address of a text.
+- **Memory for texts.** A COAL script stops with an error when the texts it makes in one run need more than 256 MB. C++ had no limit: it finished one random script which needed over 400 MB, and crashed on texts which grew without end. **Decided:** this difference is tolerable. The original Doom ran in 8 MB, so 256 MB is already more than enough.
 - **Messages.** Errors in COAL scripts have `ERROR:` in front. `debug.txt` has more details about the nodes.
 
 ## Open questions
@@ -120,7 +121,7 @@ Answers marked with **review later** are used for now, and are to be reviewed af
 ### What was not tested
 
 - **Nodes:** the GWA files are the same as those of the C version, except for the time in them, for the 34 installed WADs with levels, 6,000 random levels and a very large one. Of 3,000 damaged WADs, 4 differ, see [Differences of step 1](#differences-of-step-1). Hexen levels and polyobjects occur only in the random levels.
-- **Scripts:** the instructions and results are the same as in C++ for the scripts of EDGE, and for over 43,000 of 44,000 random and damaged scripts. In about 460 others C++ crashed, and about 140 differ. Those examined were variables without a value, a few cases at the limit of the stack, and a zero with another sign.
+- **Scripts:** the instructions and results are the same as in C++ for the scripts of EDGE, and for over 43,000 of 44,000 random and damaged scripts. In about 460 others C++ crashed, and about 140 differ. Those examined were variables without a value, a few cases at the limit of the stack, a zero with another sign, and one script which needed more than 256 MB for texts.
 - **In the game:** old and new version show the same 3,105 pictures on E1M1 and MAP07, including the status bar. Scripts of add-ons were not tested.
 
 - **Against C++:** the DDF and RTS parsers give the same results as the C++ code for all standard files and for over 100,000 random files. The random files did not include sounds, playlists, switches and animations. This also leaves out the warning of question 13 and input for which the C++ code crashes or has no defined result.
