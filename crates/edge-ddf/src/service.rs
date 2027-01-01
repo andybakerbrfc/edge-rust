@@ -6,6 +6,7 @@ mod def_parser;
 mod def_service;
 mod entry_target;
 mod playlist_target;
+mod sound_target;
 mod switch_target;
 mod tokenising_def_service;
 mod value_reader;

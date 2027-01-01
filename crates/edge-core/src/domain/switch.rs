@@ -4,7 +4,8 @@ pub struct Switch {
     pub name: String,
     pub on_texture: String,
     pub off_texture: String,
-    /// The names of sounds.  They can contain wildcards, and may not exist.
+    /// The names of sounds.  They can contain wildcards, see
+    /// [`Sound::find_all`](crate::domain::Sound::find_all).
     pub on_sound: Option<String>,
     pub off_sound: Option<String>,
     /// How long a button stays pressed, in tics.

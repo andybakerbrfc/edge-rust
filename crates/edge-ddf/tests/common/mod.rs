@@ -63,9 +63,17 @@ pub fn apply(
     file.and_then(|file| service.apply(&file, definitions)).map_err(|error| error.to_string())
 }
 
+/// Definitions with the sounds `P` and `Q`.
+pub fn with_sounds() -> Definitions {
+    let mut definitions = Definitions::default();
+    let text = "[P] LUMP_NAME=P; [Q] LUMP_NAME=Q;";
+    apply(DefKind::Sounds, text, Strictness::Strict, &mut definitions).unwrap();
+    definitions
+}
+
 /// The first line of the error in strict mode, where warnings are errors.
 pub fn apply_error(kind: DefKind, text: &str) -> String {
-    let error = apply(kind, text, Strictness::Strict, &mut Definitions::default()).unwrap_err();
+    let error = apply(kind, text, Strictness::Strict, &mut with_sounds()).unwrap_err();
     error.lines().next().unwrap().to_owned()
 }
 

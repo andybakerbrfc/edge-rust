@@ -1,3 +1,4 @@
+use edge_core::domain::Sound;
 use edge_parse::domain::{SourceProblem, Strictness, same_name};
 
 use crate::domain::DefFile;
@@ -21,6 +22,11 @@ pub trait EntryTarget: Sized {
     /// Sets everything except the name to its default value.
     fn reset(&mut self);
 
+    /// Forgets all models, for `#CLEARALL`.
+    fn clear_all(models: &mut Vec<Self>) {
+        models.clear();
+    }
+
     /// Called for each value of a field.  `field` is one of `FIELDS`.
     fn set(&mut self, field: &str, value: &str, reader: &ValueReader)
     -> Result<(), SourceProblem>;
@@ -29,17 +35,19 @@ pub trait EntryTarget: Sized {
     fn finish(&mut self, reader: &ValueReader) -> Result<(), SourceProblem>;
 }
 
-/// Changes a list of models as described at [`DefFile`].
+/// Changes a list of models as described at [`DefFile`].  `sounds` are those which
+/// the values can name.
 pub fn apply_entries<T: EntryTarget>(
     file: &DefFile,
     strictness: Strictness,
+    sounds: &[Sound],
     models: &mut Vec<T>,
 ) -> Result<(), SourceProblem> {
     if file.clear_all {
-        models.clear();
+        T::clear_all(models);
     }
     for entry in &file.entries {
-        let mut reader = ValueReader::new(file, entry, strictness);
+        let mut reader = ValueReader::new(file, entry, strictness, sounds);
         let new = T::with_name(&entry.name, &reader)?;
         let old = models.iter().position(|model| model.is_same(&new));
         let model = match old {

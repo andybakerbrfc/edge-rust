@@ -36,12 +36,13 @@ fn the_standard_definitions_become_models() {
     let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/doom");
     let service = service(FakeDefinitions(DefKind::Things, Vec::new()), Strictness::Strict);
     let mut definitions = Definitions::default();
-    for kind in [DefKind::Animations, DefKind::Switches, DefKind::Playlists] {
+    for kind in [DefKind::Sounds, DefKind::Animations, DefKind::Switches, DefKind::Playlists] {
         let text = std::fs::read(directory.join(kind.file_name())).unwrap();
         let file = service.parse(kind, &source(kind.file_name(), &text)).unwrap();
         service.apply(&file, &mut definitions).unwrap();
     }
     // the same numbers as in the C++ version
+    assert_eq!(definitions.sounds.len(), 119);
     assert_eq!(definitions.animations.len(), 23);
     assert_eq!(definitions.switches.len(), 40);
     assert_eq!(definitions.playlist.len(), 66);

@@ -42,8 +42,8 @@ impl EntryTarget for Switch {
         match field {
             "ON_TEXTURE" => self.on_texture = reader.lump_name(value)?,
             "OFF_TEXTURE" => self.off_texture = reader.lump_name(value)?,
-            "ON_SOUND" | "SOUND" => self.on_sound = reader.sound_name(value),
-            "OFF_SOUND" => self.off_sound = reader.sound_name(value),
+            "ON_SOUND" | "SOUND" => self.on_sound = reader.sound_name(value)?,
+            "OFF_SOUND" => self.off_sound = reader.sound_name(value)?,
             "TIME" => self.time = reader.time(value)?.unwrap_or(self.time),
             _ => unreachable!("{field} is not in FIELDS"),
         }

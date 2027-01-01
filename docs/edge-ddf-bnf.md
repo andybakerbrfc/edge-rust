@@ -119,7 +119,7 @@ In strict mode, each warning is an error. All other mistakes are always errors.
 
 ## Formats of values
 
-For the parser, a value is only a text. What it means depends on the field. `DefService::apply` turns it into a model of `edge-core`, so far for animations, switches and playlists. These are the most common formats, after removing white space:
+For the parser, a value is only a text. What it means depends on the field. `DefService::apply` turns it into a model of `edge-core`, so far for sounds, animations, switches and playlists. These are the most common formats, after removing white space:
 
 ```bnf
 <number>   ::= ("+" | "-")? <digit>+
@@ -143,6 +143,7 @@ For the parser, a value is only a text. What it means depends on the field. `Def
 ```
 
 - **`<number>`** can also be hexadecimal, such as `0x1F`. A number which starts with `0` is octal: `010` is 8.
+- **`<decimal>`** can also be hexadecimal, such as `0x1F` or `0x1.8P3`, which is 1.5 doubled three times. It is never octal: `010` is 10. `INF` (infinite) and `NAN` (not a number) are accepted too.
 - **`<time>`** is in seconds, or in tics (1/35 seconds) with a `T`.
 - **`<image>`** with `@` is a frame of a model.
 - **`#REMOVE`** removes the object. Other redirects continue at the state with this name.

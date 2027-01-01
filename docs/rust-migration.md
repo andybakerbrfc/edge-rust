@@ -66,6 +66,7 @@ When porting, also keep these details of the C++ code:
 - C++ converts out-of-range floats to integers in an undefined way, in practice `0x80000000`. Rust's `as` gives the nearest limit instead.
 - `angle_t` arithmetic wraps, so it needs `wrapping_add` and `wrapping_sub`. The same applies to signed overflow in hashes.
 - Do not use `mul_add`.
+- With `-ffast-math`, GCC calculates percentages in DDF files as `f * 0.01f` instead of `f / 100.0f`. Some values, such as 5%, then differ in the last bit. Compare definitions with a C++ build without this option.
 
 ### Fast-math in Rust
 
@@ -236,9 +237,9 @@ These use nothing from the engine and have small interfaces (5 functions and 1),
 
 `src/ddf/`, one module per file. Port `main.cc`, `states.cc` and `types.h` first, then the small ones (`anim`, `switch`, `playlist`, `sfx`, `font`, `style`, `colormap`, `image`, `language`, `game`, `level`), then `attack`, `weapon`, `sector`, `line`, `boom` and `thing`.
 
-- **Started:** `crates/edge-ddf/` parses the text of all 16 kinds of files with a lexer and a parser, following [this grammar](edge-ddf-bnf.md). The result is a structure with entries, fields and values. The engine does not use it yet. The typed definitions are in `crates/edge-core/`, which does not know DDF. `edge-ddf` turns the parsed text into them. This is done for 3 of the 16 kinds: animations, switches and playlists. Still missing: the other 13 kinds (with states and actions), and an adapter which reads the lumps with `edge-lump`.
+- **Started:** `crates/edge-ddf/` parses the text of all 16 kinds of files with a lexer and a parser, following [this grammar](edge-ddf-bnf.md). The result is a structure with entries, fields and values. The engine does not use it yet. The typed definitions are in `crates/edge-core/`, which does not know DDF. `edge-ddf` turns the parsed text into them. This is done for 4 of the 16 kinds: sounds, animations, switches and playlists. Still missing: the other 12 kinds (with states and actions), and an adapter which reads the lumps with `edge-lump`.
 - **Boom lumps.** `crates/edge-boom/` adds the definitions in `ANIMATED` and `SWITCHES` to the same models, and does not depend on `edge-ddf`. The engine does not use it yet. Whoever connects the two must use the Boom lump of a WAD directly after its DDF lump of the same kind, and before the next WAD, as `W_ReadDDF` does, also with `-ddf`.
-- **References are names.** In C++, a switch points to its sounds, and an unknown sound gives a warning while reading. In `edge-core`, it has the names of the sounds. Looking them up, and the warning, must follow when sounds are ported.
+- **References are names.** In C++, a switch points to its sounds. In `edge-core`, it has the names of the sounds, and `Sound::find_all` finds them. As in C++, an unknown sound gives a warning while reading and is left out, so sounds must be read before the kinds which use them (`DefKind::ALL` has the right order).
 - **Parsing changes nothing.** The parser only returns its result, which is then used to change the definitions. In C++, both happen at the same time, to save memory on the computers of 1999.
 - **Order of errors.** `edge-ddf` reads a whole file before its fields are used. If a file has several mistakes, a mistake in the syntax is now reported before a wrong value further up.
 - **Data.** Rust parses the text and creates `#[repr(C)]` definitions which are never freed. The C++ lists, such as `mobjtypes`, stay as thin containers that Rust fills through the bridge, so C++ code that calls `Lookup` does not change. Replace the `std::vector` in `state_group_t` first.

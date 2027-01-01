@@ -35,10 +35,13 @@ impl DefService for TokenisingDefService {
 
     fn apply(&self, file: &DefFile, definitions: &mut Definitions) -> Result<(), DefError> {
         let strictness = self.options.strictness;
+        let Definitions { sounds, animations, switches, playlist } = definitions;
         match file.kind {
-            DefKind::Animations => apply_entries(file, strictness, &mut definitions.animations)?,
-            DefKind::Switches => apply_entries(file, strictness, &mut definitions.switches)?,
-            DefKind::Playlists => apply_entries(file, strictness, &mut definitions.playlist)?,
+            // A sound names no other sounds.
+            DefKind::Sounds => apply_entries(file, strictness, &[], sounds)?,
+            DefKind::Animations => apply_entries(file, strictness, sounds, animations)?,
+            DefKind::Switches => apply_entries(file, strictness, sounds, switches)?,
+            DefKind::Playlists => apply_entries(file, strictness, sounds, playlist)?,
             kind => return Err(DefError::NoModel(kind)),
         }
         Ok(())

@@ -1,3 +1,4 @@
+use edge_core::domain::Sound;
 use edge_parse::domain::{SourceProblem, Strictness, leading_float, leading_integer, same_name};
 
 use crate::domain::{DefEntry, DefFile};
@@ -9,13 +10,19 @@ pub struct ValueReader<'a> {
     file: &'a DefFile,
     entry: &'a DefEntry,
     strictness: Strictness,
+    sounds: &'a [Sound],
     /// The line of the value which is being read.
     line: u32,
 }
 
 impl<'a> ValueReader<'a> {
-    pub fn new(file: &'a DefFile, entry: &'a DefEntry, strictness: Strictness) -> ValueReader<'a> {
-        ValueReader { file, entry, strictness, line: entry.line }
+    pub fn new(
+        file: &'a DefFile,
+        entry: &'a DefEntry,
+        strictness: Strictness,
+        sounds: &'a [Sound],
+    ) -> ValueReader<'a> {
+        ValueReader { file, entry, strictness, sounds, line: entry.line }
     }
 
     /// Mistakes from here on are in this line.
@@ -83,19 +90,90 @@ impl<'a> ValueReader<'a> {
         Ok(text.to_owned())
     }
 
-    /// The name of a sound (`DDF_MainLookupSound`).
+    /// Get true/false from the file (`DDF_MainGetBoolean`).
     ///
-    /// The C++ code looks for the sound here, and gives a warning if there is
-    /// none.  That needs the definitions of sounds, which are not ported yet.
+    /// -KM- 1998/09/01 Gets a true/false value
+    pub fn boolean(&self, text: &str) -> Result<bool, SourceProblem> {
+        match text.to_ascii_uppercase().as_str() {
+            "TRUE" | "1" => Ok(true),
+            "FALSE" | "0" => Ok(false),
+            _ => Err(self.problem(format!("Bad boolean value: {text}"))),
+        }
+    }
+
+    /// A number, or a percentage of any size (`DDF_MainGetFloat` and
+    /// `DDF_MainGetPercentAny`).
+    pub fn float(&self, text: &str) -> Result<f32, SourceProblem> {
+        if !text.contains('%') {
+            return self.plain_float(text);
+        }
+        match percentage(text) {
+            (number, true) => Ok(self.plain_float(number)? / 100.0),
+            (number, false) => {
+                self.tolerate_bad_percentage(text)?;
+                // -AJA- 2001/01/27: backwards compatibility
+                self.plain_float(number)
+            }
+        }
+    }
+
+    /// Reads percentages (0%..100%).  The result is from 0 to 1
+    /// (`DDF_MainGetPercent`).
+    pub fn percent(&self, text: &str) -> Result<f32, SourceProblem> {
+        let (number, is_percentage) = percentage(text);
+        // the number must be followed by %
+        if !is_percentage {
+            self.tolerate_bad_percentage(text)?;
+            // -AJA- 2001/01/27: backwards compatibility
+            return Ok(self.plain_float(number)?.clamp(0.0, 1.0));
+        }
+        let value = self.plain_float(number)?;
+        if value > 100.0 {
+            let message = format!("Bad percent value '{number}': Must be between 0% and 100%");
+            return Err(self.problem(message));
+        }
+        Ok(value / 100.0)
+    }
+
+    fn tolerate_bad_percentage(&self, text: &str) -> Result<(), SourceProblem> {
+        self.tolerate(format!("Bad percent value '{text}': Should be a number followed by %"))
+    }
+
+    /// `DoGetFloat`
+    fn plain_float(&self, text: &str) -> Result<f32, SourceProblem> {
+        let message = || self.problem(format!("Bad floating point value: {text}"));
+        leading_float(text).ok_or_else(message)
+    }
+
+    /// The name of a sound (`DDF_MainLookupSound`).  `None` if there is no such
+    /// sound.
     ///
     /// -ACB- 1998/07/08 Checked the S_sfx table for sfx names.
     /// -ACB- 1998/07/18 Removed to the need set *currentcmdlist[commandref].data to -1
     /// -KM- 1998/09/27 Fixed this func because of sounds.ddf
     /// -KM- 1998/10/29 sfx_t finished
-    pub fn sound_name(&self, text: &str) -> Option<String> {
+    pub fn sound_name(&self, text: &str) -> Result<Option<String>, SourceProblem> {
         // NULL Sound
-        let silent = text.is_empty() || same_name(text, "NULL");
-        (!silent).then(|| text.to_owned())
+        if text.is_empty() || same_name(text, "NULL") {
+            return Ok(None);
+        }
+        if Sound::find_all(self.sounds, text).is_empty() {
+            let start: String = text.chars().take(8).collect();
+            self.tolerate(format!("Unknown SFX: '{start}'"))?;
+            return Ok(None);
+        }
+        Ok(Some(text.to_owned()))
+    }
+}
+
+/// The digits at the start of a percentage, and true if a `%` follows.  Without
+/// it, the whole text is returned.  The C++ code uses only 100 characters.
+fn percentage(text: &str) -> (&str, bool) {
+    let text = text.char_indices().nth(100).map_or(text, |(end, _)| &text[..end]);
+    let end = text.find(|c: char| !c.is_ascii_digit() && c != '.');
+    match end {
+        Some(end) if text[end..].starts_with('%') => (&text[..end], true),
+        _ => (text, false),
     }
 }
 

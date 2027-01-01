@@ -1,13 +1,13 @@
 //! Unit tests for `src/service/switch_target.rs`.
 
-use edge_core::domain::{Definitions, Switch};
+use edge_core::domain::Switch;
 use edge_ddf::domain::DefKind;
 use edge_parse::domain::Strictness;
 
-use crate::common::{apply, apply_error};
+use crate::common::{apply, apply_error, with_sounds};
 
 fn switches(text: &str) -> Vec<Switch> {
-    let mut definitions = Definitions::default();
+    let mut definitions = with_sounds();
     apply(DefKind::Switches, text, Strictness::Silent, &mut definitions).unwrap();
     definitions.switches
 }

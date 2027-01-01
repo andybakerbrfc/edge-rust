@@ -7,7 +7,7 @@
 //!
 //! This has two steps.  Parsing returns the structure of a file: entries,
 //! fields and values.  Applying it changes the models in `edge-core`.  So far,
-//! this is possible for animations, switches and playlists.
+//! this is possible for sounds, animations, switches and playlists.
 //!
 //! The grammar is described in `docs/edge-ddf-bnf.md`.
 //!

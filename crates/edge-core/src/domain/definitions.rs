@@ -1,10 +1,14 @@
-use crate::domain::{Animation, PlaylistEntry, Switch};
+use crate::domain::{Animation, PlaylistEntry, Sound, Switch};
 
 /// All definitions of the game, in the order in which they were first defined.
 ///
 /// The other kinds follow when they are ported.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Definitions {
+    /// `sfxdefs`
+    ///
+    /// -ACB- 2004/07/25 Implemented
+    pub sounds: Vec<Sound>,
     /// `animdefs`
     ///
     /// -ACB- 2004/06/03 Replaced array and size with purpose-built class

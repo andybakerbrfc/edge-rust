@@ -1,4 +1,4 @@
-use crate::domain::is_space;
+use crate::domain::{is_space, starts_with_ignore_case};
 
 fn skip_space(text: &str) -> &str {
     let spaces = text.bytes().take_while(|&c| is_space(c)).count();
@@ -8,9 +8,22 @@ fn skip_space(text: &str) -> &str {
 /// The number at the start of a text, as `sscanf` with `%f` reads it.  Other
 /// characters after it are ignored.
 ///
-/// `sscanf` also accepts hexadecimal numbers, `INF` and `NAN`.  This does not.
+/// A number which starts with `0x` is hexadecimal, such as `0x1F` or `0x1.8P3`.
+///
+/// `INF`, `INFINITY` and `NAN` are numbers too, in upper or lower case.
 pub fn leading_float(text: &str) -> Option<f32> {
     let text = skip_space(text);
+    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
+    if let Some(number) = unsigned.strip_prefix("0x").or(unsigned.strip_prefix("0X")) {
+        let value = leading_hexadecimal_float(number)?;
+        return Some(if text.starts_with('-') { -value } else { value });
+    }
+
+    if unsigned.starts_with(['i', 'I', 'n', 'N']) {
+        let value = leading_special_float(unsigned)?;
+        return Some(if text.starts_with('-') { -value } else { value });
+    }
+
     let digits = |text: &str| text.bytes().take_while(u8::is_ascii_digit).count();
     let mut end = usize::from(text.starts_with(['+', '-']));
     end += digits(&text[end..]);
@@ -24,6 +37,71 @@ pub fn leading_float(text: &str) -> Option<f32> {
         end += digits(&text[end..]);
     }
     text[..end].parse().ok()
+}
+
+/// `INF`, `INFINITY`, `NAN` or `NAN(...)`.  As in `sscanf`, a longer word which
+/// is started must be finished: `INFI` and `NAN(` are errors, but not `INFX`.
+fn leading_special_float(text: &str) -> Option<f32> {
+    let starts_with = |start: &str| starts_with_ignore_case(text.as_bytes(), start.as_bytes());
+    if starts_with("INF") {
+        return (!starts_with("INFI") || starts_with("INFINITY")).then_some(f32::INFINITY);
+    }
+    if !starts_with("NAN") {
+        return None;
+    }
+    // C++ stores the number in the brackets in unused bits.  Nothing reads it.
+    if let Some(rest) = text[3..].strip_prefix('(') {
+        let end = rest.find(|c: char| !c.is_ascii_alphanumeric() && c != '_')?;
+        if !rest[end..].starts_with(')') {
+            return None;
+        }
+    }
+    Some(f32::NAN)
+}
+
+/// A hexadecimal number after its `0x`.  The digits after `P` are decimal, and
+/// say how often the number is doubled.
+fn leading_hexadecimal_float(text: &str) -> Option<f32> {
+    let mut mantissa = 0_u64;
+    let mut exponent = 0_i64;
+    let mut has_digits = false;
+    let mut after_point = false;
+    let mut rest = text;
+    while let Some(c) = rest.chars().next() {
+        if let Some(digit) = c.to_digit(16) {
+            has_digits = true;
+            if mantissa < 1 << 48 {
+                mantissa = mantissa * 16 + u64::from(digit);
+                exponent -= if after_point { 4 } else { 0 };
+            } else {
+                // More digits only matter for rounding: is there one which is not 0?
+                mantissa |= u64::from(digit != 0);
+                exponent += if after_point { 0 } else { 4 };
+            }
+        } else if c == '.' && !after_point {
+            after_point = true;
+        } else {
+            break;
+        }
+        rest = &rest[1..];
+    }
+    if !has_digits {
+        return None;
+    }
+
+    // An exponent without digits is an error, as in decimal numbers.
+    if let Some(power) = rest.strip_prefix(['p', 'P']) {
+        let digits = power.strip_prefix(['+', '-']).unwrap_or(power);
+        let digits = digits.bytes().map_while(|c| char::from(c).to_digit(10));
+        let size = digits.map(i64::from).reduce(|size, digit| {
+            size.saturating_mul(10).saturating_add(digit)
+        })?;
+        exponent = exponent.saturating_add(if power.starts_with('-') { -size } else { size });
+    }
+
+    // The mantissa has at most 52 bits, so `f64` stores it exactly, and only the
+    // last conversion rounds.  Beyond 2^400, the result is 0 or infinite anyway.
+    Some((mantissa as f64 * 2_f64.powi(exponent.clamp(-400, 400) as i32)) as f32)
 }
 
 /// The integer at the start of a text, as `strtol` reads it, and 0 if there is

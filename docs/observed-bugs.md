@@ -16,6 +16,8 @@ They are **kept for now**, so that the Rust code can be compared with the C++ co
 | 8 | [An RTS `#DEFINE` cannot be changed or forgotten](#8-an-rts-define-cannot-be-changed-or-forgotten) | Add-ons with several RTS scripts | Kept |
 | 9 | [`DAMAGE_MONSTERS` with a tag gives a warning](#9-damage_monsters-with-a-tag-gives-a-warning) | RTS scripts, mostly in strict mode | Kept |
 | 10 | [Hyphens in the names of DDF entries are ignored](#10-hyphens-in-the-names-of-ddf-entries-are-ignored) | Replaced textures of TNT and Plutonia | Kept |
+| 11 | [The last name in Boom's `ANIMATED` lump is not cut off](#11-the-last-name-in-booms-animated-lump-is-not-cut-off) | Damaged lumps | Kept |
+| 12 | [Sounds with long names are mixed up](#12-sounds-with-long-names-are-mixed-up) | Add-ons with such sounds | Kept |
 
 ## 1. `PNAMES` of the main WAD is not used
 
@@ -268,3 +270,23 @@ memcpy( last, data+ 1, 9); first[8] = 0;
 **Possible fix.** Cut both names off after eight characters.
 
 **Effect of the fix.** None for correct lumps.
+
+## 12. Sounds with long names are mixed up
+
+**What happens.** A sound can have a name of any length, but only the first eight characters count when something uses it. If an add-on defines `LONGNAME1` and `LONGNAME2`, a switch with `ON_SOUND=LONGNAME1` plays one of the two at random.
+
+The names are also compared in another way than elsewhere in DDF, where underscores make no difference. `[MY_SOUND]` and `[MYSOUND]` are the same entry, but `ON_SOUND=MYSOUND` does not find a sound which was defined as `MY_SOUND`. This gives the warning "Unknown SFX".
+
+The standard sounds are not affected.
+
+**Cause.** `sfxdef_container_c::GetEffect` in `cpp/ddf/sfx.cc` compares with a fixed limit, and does not use `DDF_CompareName`. Several matches are intended for wildcards such as `POSIT?`, so it gives no warning:
+
+```cpp
+if (strncasecmpwild(name, si->name.c_str(), 8) == 0)
+```
+
+**In Rust.** `Sound::find_all` in `crates/edge-core` does the same on purpose. The tests `only_eight_characters_count` and `underscores_count` record it.
+
+**Possible fix.** Compare whole names, and ignore underscores.
+
+**Effect of the fix.** Add-ons which use a long name cut off after eight characters would lose the sound.
