@@ -113,7 +113,9 @@ static void AddLines(void)
 	{
 		const line_t *ld = &lines[i];
 
-		Add(ld->flags);
+		// the renderer sets MLF_Mapped for lines which it has drawn,
+		// hence this depends on the size of the screen
+		Add(ld->flags & ~MLF_Mapped);
 		Add(ld->tag);
 		Add(ld->count);
 		Add(ld->special ? ld->special->number : 0);

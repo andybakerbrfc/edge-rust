@@ -318,6 +318,7 @@ Startup, command line, main loop and random numbers. Everything here is already 
 | `tests/args.rs`, `c_text.rs`, `directories.rs`, `game_files.rs`, `path.rs`, `random.rs`, `settings.rs` | | Unit tests for the files of the same name in `src/` |
 | `tests/common/mod.rs` | | Helpers for the unit tests |
 | `tests/gameplay.rs`, `tests/gameplay/*.txt` | | Compares 2,100 tics on each of four maps with recorded checksums |
+| `tests/demos.rs`, `tests/demos/*.txt` | | Records and plays demos, and plays four which were recorded by hand |
 | `tests/random_matches_cpp.rs` | | Compares the random numbers with recorded C++ output |
 
 ### Structures and classes

@@ -86,6 +86,9 @@ stops there.
 
 Both formats are described in `crates/edge-demo/src/adapter/`. `tests/demos.rs`
 tests recording and playing, and is run in the same way as `tests/gameplay.rs`.
+It also plays the demos in `tests/demos/`, which were recorded by hand: MAP01,
+MAP07, E2M1 and E2M8. To add another, put its text file there and add a test.
+Demos must be recorded again when the contents of the checksum change.
 
 ## Other platforms
 

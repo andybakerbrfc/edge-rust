@@ -42,7 +42,7 @@ They are **kept for now**, so that the Rust code can be compared with the C++ co
 | 34 | [A COAL error leaves values on the stack](#34-a-coal-error-leaves-values-on-the-stack) | Nothing yet, EDGE ends after such an error | Kept |
 | 35 | [COAL accepts calls without parameters](#35-coal-accepts-calls-without-parameters) | Mistakes in COAL scripts | Kept |
 | 36 | [Mistakes in COAL scripts can crash the program](#36-mistakes-in-coal-scripts-can-crash-the-program) | Mistakes in COAL scripts | Not in Rust |
-| 37 | [Closing the window can crash the program](#37-closing-the-window-can-crash-the-program) | Closing the window with sound on | Fixed |
+| 37 | [Closing the window can crash the program](#37-closing-the-window-can-crash-the-program) | Closing the window with sound on | Fixed, review the exit sound |
 
 ## 1. `PNAMES` of the main WAD is not used
 
@@ -625,3 +625,10 @@ If x is zero, these bytes are zero too. If it is not, no vector is ever found to
 **Cause.** The main loop ends, and `E_Shutdown` in `e_main.cc` was never written (`TODO: E_Shutdown`). The thread of SDL which plays the sound is still running while the program unloads its libraries.
 
 **In Rust.** Fixed: `E_Main` in `src/engine.rs` always calls `I_SystemShutdown` at its end, as the menu does. In the same test, none of 240 games crashed.
+
+**To review: the exit sound.** EDGE always played a sound before it ended, which could still be heard after the window was closed. If the fix cuts it off, the sound must be allowed to finish again before `I_SystemShutdown`.
+
+- **Quitting from the menu** is not changed by the fix. `E_EngineShutdown` still waits 1.5 seconds for the sound before everything is shut down, as in the original 1.35. The longest exit sound of Doom and Doom II takes 1.4 seconds (`DSTELEPT`). A longer one from an add-on would be cut off, also in the original. The window stays open during this time.
+- **Closing the window** does not start an exit sound, also not in the original. Sounds of the game which are still playing now stop at once. Before, they stopped when the program ended, a moment later.
+
+Nobody has listened to this yet: the tests have no sound output. If it must change, calling `E_EngineShutdown` at the end of `E_Main` gives the sounds the same 1.5 seconds.

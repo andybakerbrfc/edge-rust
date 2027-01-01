@@ -26,9 +26,9 @@ pub fn new_home(name: &str) -> PathBuf {
     home
 }
 
-/// Prepares a repeatable game with three bots, without window and sound.
-/// `wad_variable` is the environment variable with the location of the WAD.
-pub fn game_with_bots(wad_variable: &str, map: &str, home: &Path) -> Command {
+/// Prepares a game without window and sound.  `wad_variable` is the
+/// environment variable with the location of the WAD.
+pub fn game(wad_variable: &str, home: &Path) -> Command {
     let wad = std::env::var(wad_variable)
         .unwrap_or_else(|_| panic!("set {wad_variable} to the location of the WAD"));
     let mut command = Command::new(env!("CARGO_BIN_EXE_edge"));
@@ -39,8 +39,14 @@ pub fn game_with_bots(wad_variable: &str, map: &str, home: &Path) -> Command {
         .arg("-home")
         .arg(home)
         .args(["-windowed", "-width", "320", "-height", "200"])
-        .args(["-nosound", "-nomusic", "-iwad", &wad])
-        .args(["-warp", map, "-skill", "4", "-bots", "3", "-seed", "12345"]);
+        .args(["-nosound", "-nomusic", "-iwad", &wad]);
+    command
+}
+
+/// Prepares a repeatable game with three bots.
+pub fn game_with_bots(wad_variable: &str, map: &str, home: &Path) -> Command {
+    let mut command = game(wad_variable, home);
+    command.args(["-warp", map, "-skill", "4", "-bots", "3", "-seed", "12345"]);
     command
 }
 

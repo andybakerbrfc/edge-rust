@@ -1,9 +1,12 @@
 //! Records demos with the whole game, compares them with the checksums of
 //! `-record-state`, and plays them again.
 //!
-//! As `tests/gameplay.rs`, these tests need the WAD of Doom and OpenGL:
+//! Also plays the demos in tests/demos/, which were recorded by hand.  As
+//! soon as a tic differs, the gameplay has changed.
 //!
-//!     EDGE_TEST_DOOM=/path/to/DOOM.WAD \
+//! As `tests/gameplay.rs`, these tests need the Doom WADs and OpenGL:
+//!
+//!     EDGE_TEST_DOOM=/path/to/DOOM.WAD EDGE_TEST_DOOM2=/path/to/DOOM2.WAD \
 //!         cargo test --release --test demos -- --ignored
 
 mod common;
@@ -11,6 +14,7 @@ mod common;
 use std::fs::File;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use edge_demo::adapter::{BinaryDemoAdapter, TextDemoAdapter};
 use edge_demo::domain::{Demo, PlayerKind};
@@ -95,26 +99,67 @@ fn both_formats_contain_the_same() {
     assert_eq!(record("formats", "text").0, record("formats", "binary").0);
 }
 
-/// Returns whether the game ended without error, and its messages.
-fn play(home: &Path) -> (bool, String) {
-    // the level, skill and bots of the command line are different, and must
-    // not be used
-    let output = common::game_with_bots("EDGE_TEST_DOOM", "E1M2", home)
-        .args(["-skill", "1", "-singletics", "-file"])
-        .arg(home.join("exit.rts"))
-        .arg("-playdemo")
-        .arg(home.join("demo"))
-        .output()
-        .unwrap();
+/// Plays a demo as fast as possible.  Returns whether the game ended without
+/// error, and its messages.
+fn play(command: &mut Command, demo: &Path) -> (bool, String) {
+    let output = command.arg("-singletics").arg("-playdemo").arg(demo).output().unwrap();
     let messages = [output.stdout, output.stderr].concat();
     (output.status.success(), String::from_utf8_lossy(&messages).into_owned())
+}
+
+/// Plays the demo of `record_files`.
+fn play_recorded(home: &Path) -> (bool, String) {
+    // the level, skill and bots of the command line are different, and must
+    // not be used
+    let mut command = common::game_with_bots("EDGE_TEST_DOOM", "E1M2", home);
+    command.args(["-skill", "1", "-file"]).arg(home.join("exit.rts"));
+    play(&mut command, &home.join("demo"))
+}
+
+/// Plays a demo which was recorded by hand, in a larger window and with sound.
+fn check(wad_variable: &str, map: &str) {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let home = common::new_home(&format!("demo-by-hand-{map}"));
+    let mut command = common::game(wad_variable, &home);
+    let (success, messages) = play(&mut command, &root.join(format!("tests/demos/{map}.txt")));
+    assert!(success, "{map}: {messages}");
+    assert!(messages.contains("The demo is complete."), "{map}: {messages}");
+    assert!(!messages.contains("not the same as in the demo"), "{map}: {messages}");
+}
+
+/// The level ends at its exit.
+#[test]
+#[ignore = "needs the Doom WADs and OpenGL"]
+fn doom2_map01_by_hand() {
+    check("EDGE_TEST_DOOM2", "MAP01");
+}
+
+/// The player quits before the end of the level.
+#[test]
+#[ignore = "needs the Doom WADs and OpenGL"]
+fn doom2_map07_by_hand() {
+    check("EDGE_TEST_DOOM2", "MAP07");
+}
+
+/// The player quits before the end of the level.
+#[test]
+#[ignore = "needs the Doom WADs and OpenGL"]
+fn doom_e2m1_by_hand() {
+    check("EDGE_TEST_DOOM", "E2M1");
+}
+
+/// The level ends at its exit.
+#[test]
+#[ignore = "needs the Doom WADs and OpenGL"]
+fn doom_e2m8_by_hand() {
+    check("EDGE_TEST_DOOM", "E2M8");
 }
 
 #[test]
 #[ignore = "needs the WAD of Doom and OpenGL"]
 fn demos_can_be_played() {
     for format in ["text", "binary"] {
-        let (success, messages) = play(&record_files("play", format));
+        let (success, messages) = play_recorded(&record_files("play", format));
         assert!(success, "{messages}");
         assert!(messages.contains("The demo is complete."), "{messages}");
         assert!(!messages.contains("not the same as in the demo"), "{messages}");
@@ -135,7 +180,7 @@ fn playing_stops_at_the_first_difference() {
         })
         .collect();
     std::fs::write(home.join("demo"), changed.join("\n") + "\n").unwrap();
-    let (success, messages) = play(&home);
+    let (success, messages) = play_recorded(&home);
     assert!(!success);
     assert!(messages.contains("differs from the demo in tic 50:"), "{messages}");
 }
