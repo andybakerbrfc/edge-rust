@@ -1,7 +1,7 @@
 [workspace]
-members = ["crates/edge-automap", "crates/edge-boom", "crates/edge-bsp", "crates/edge-bsp-gen", "crates/edge-coal", "crates/edge-core", "crates/edge-ddf", "crates/edge-hud", "crates/edge-lump", "crates/edge-parse", "crates/edge-playsim", "crates/edge-renderer", "crates/edge-rts", "crates/edge-sfx"]
+members = ["crates/edge-automap", "crates/edge-boom", "crates/edge-bsp", "crates/edge-bsp-gen", "crates/edge-coal", "crates/edge-core", "crates/edge-ddf", "crates/edge-demo", "crates/edge-hud", "crates/edge-lump", "crates/edge-parse", "crates/edge-playsim", "crates/edge-renderer", "crates/edge-rts", "crates/edge-sfx"]
 # plain `cargo build` and `cargo test` include every crate
-default-members = [".", "crates/edge-automap", "crates/edge-boom", "crates/edge-bsp", "crates/edge-bsp-gen", "crates/edge-coal", "crates/edge-core", "crates/edge-ddf", "crates/edge-hud", "crates/edge-lump", "crates/edge-parse", "crates/edge-playsim", "crates/edge-renderer", "crates/edge-rts", "crates/edge-sfx"]
+default-members = [".", "crates/edge-automap", "crates/edge-boom", "crates/edge-bsp", "crates/edge-bsp-gen", "crates/edge-coal", "crates/edge-core", "crates/edge-ddf", "crates/edge-demo", "crates/edge-hud", "crates/edge-lump", "crates/edge-parse", "crates/edge-playsim", "crates/edge-renderer", "crates/edge-rts", "crates/edge-sfx"]
 
 [package]
 name = "edge"
@@ -28,6 +28,7 @@ doc = false
 [dependencies]
 edge-bsp-gen = { path = "crates/edge-bsp-gen" }
 edge-coal = { path = "crates/edge-coal" }
+edge-demo = { path = "crates/edge-demo" }
 log = "0.4.35"
 
 [build-dependencies]

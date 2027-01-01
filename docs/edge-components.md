@@ -1320,7 +1320,7 @@ Saves and loads games. The file is self-describing: it contains the names and ty
 
 ## 15. Game flow and input
 
-Starts and ends levels, manages players, turns input into player commands, and shows the intermission and finale. Demos are not implemented: the cases `ga_playdemo` and `ga_recorddemo` do nothing.
+Starts and ends levels, manages players, turns input into player commands, and shows the intermission and finale. The cases `ga_playdemo` and `ga_recorddemo` do nothing. Demos are recorded and played in Rust instead, by `src/demo.rs` and the crate `edge-demo`.
 
 12 files, 6,280 lines.
 

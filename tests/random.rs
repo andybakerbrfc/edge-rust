@@ -21,6 +21,26 @@ fn misc_sequence_repeats_after_256_values() {
 }
 
 #[test]
+fn misc_state_counts_only_the_misc_sequence() {
+    let mut random = Random::new();
+    random.P_Random();
+    assert_eq!(random.misc_state(), 0);
+    for _ in 0..257 {
+        random.M_Random();
+    }
+    assert_eq!(random.misc_state(), 1);
+}
+
+#[test]
+fn misc_state_can_be_restored() {
+    let mut random = Random::new();
+    let first = random.M_Random();
+    random.M_Random();
+    random.set_misc_state(0);
+    assert_eq!(random.M_Random(), first);
+}
+
+#[test]
 fn play_step_changes_when_the_index_wraps() {
     let mut random = Random::new();
     for _ in 0..255 {

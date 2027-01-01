@@ -413,6 +413,17 @@ void N_QuitNetGame(void)
 	// !!!! FIXME: N_QuitNetGame
 }
 
+// For recording and playing demos.  P_PlayerThink can change the command, hence
+// afterwards it is too late.  When no new command exists, then
+// N_TiccmdTicker leaves the last one in place.
+ticcmd_t *N_NextTiccmd(player_t *p)
+{
+	if (gametic >= maketic)
+		return &p->cmd;
+
+	return &p->in_cmds[gametic % BACKUPTICS];
+}
+
 #define TURBOTHRESHOLD  0x32
 
 void N_TiccmdTicker(void)

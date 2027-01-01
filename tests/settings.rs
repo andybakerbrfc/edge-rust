@@ -92,7 +92,7 @@ fn turbo() {
 }
 
 fn first(list: &[&str]) -> FirstAction {
-    FirstAction::from_args(&args(list)).unwrap()
+    FirstAction::from_args(&args(list))
 }
 
 #[test]
@@ -103,7 +103,9 @@ fn title_or_saved_game() {
         first(&["-loadgame", "3", "-warp", "E1M1"]),
         FirstAction::LoadGame(3)
     );
-    assert!(FirstAction::from_args(&args(&["-playdemo", "x"])).is_err());
+    // recording a demo starts a normal game
+    let list = ["-record", "x", "-warp", "E1M1"];
+    assert!(matches!(first(&list), FirstAction::NewGame { .. }));
 }
 
 #[test]

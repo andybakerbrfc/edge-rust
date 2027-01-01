@@ -9,17 +9,22 @@
 
 #![allow(non_snake_case)]
 
+use std::cell::RefCell;
 use std::ffi::{OsStr, c_int};
 use std::fs::File;
 use std::io::{BufWriter, Write};
+use std::ops::ControlFlow;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use log::{debug, info};
+use edge_demo::service::{DemoError, DemoService, DemoStatus};
+use log::{debug, info, warn};
 
 use crate::args::{self, Args};
 use crate::bridge::*;
 use crate::c_text::{atoi, show, to_c};
+use crate::demo::{self, Playback};
+use crate::demo_options::DemoOptions;
 use crate::directories::{FS_Access, InitDirectories};
 use crate::game_files::{AddCommandLineFiles, filekind_e, find_main_wads};
 use crate::logger;
@@ -47,21 +52,35 @@ pub fn E_Main(program_args: Vec<Vec<u8>>) {
     let args = or_fatal(Args::M_InitArguments(&program_args, defaults));
     args::set_global(args.clone());
 
-    let args = E_Startup(args);
-    E_InitialState(&args);
+    let Started { args, files, playback } = E_Startup(args);
+    let demo = match playback {
+        Some(playback) => Some(playback.start(files)),
+        None => {
+            let seed = I_PureRandom();
+            E_InitialState(&args, seed);
+            recorder(&args, files, seed)
+        }
+    };
+    let mut recorders = Recorders {
+        state: StateRecorder::from_args(&args),
+        demo,
+    };
     bridge_startup_complete();
     debug!("- Entering game loop...");
 
-    let mut recorder = StateRecorder::from_args(&args);
     while !bridge_quit_requested() {
         // We always do this once here, although the engine may
         // makes in own calls to keep on top of the event processing
         bridge_read_input();
 
-        if bridge_is_active() && E_Tick(&mut recorder).is_break() {
+        if bridge_is_active() && E_Tick(&mut recorders).is_break() {
             break;
         }
     }
+    // As when quitting from the menu.  The C++ code left this out, so the
+    // sound thread could crash while the program ended.
+    bridge_stop_music();
+    bridge_system_shutdown();
     bridge_shutdown(); // Shutdown whatever at this point
 }
 
@@ -73,8 +92,28 @@ fn environment(name: &str) -> Option<Vec<u8>> {
     std::env::var_os(name).map(OsStringExt::into_vec)
 }
 
-/// Returns the arguments, which may have been extended by a "parms" file.
-fn E_Startup(mut args: Args) -> Args {
+/// The demo which the command line asks to record.  The game must have
+/// accepted the level: a mistake should not replace an older demo.
+fn recorder(args: &Args, files: Vec<String>, seed: c_int) -> Option<Box<dyn DemoService>> {
+    match or_fatal(DemoOptions::from_args(args)) {
+        Some(DemoOptions::Record { file, format }) => {
+            Some(or_fatal(demo::recorder(&file, format, files, seed)))
+        }
+        _ => None,
+    }
+}
+
+/// What is known after the startup.
+struct Started {
+    /// May have been extended by a "parms" file.
+    args: Args,
+    /// Names of the data files.
+    files: Vec<String>,
+    /// The demo to play.
+    playback: Option<Playback>,
+}
+
+fn E_Startup(mut args: Args) -> Started {
     // Version check ?
     if args.has("-version") {
         bridge_show_version_and_exit();
@@ -97,21 +136,34 @@ fn E_Startup(mut args: Args) -> Args {
     bridge_console_args();
     let mut settings = settings();
     settings.SetGlobalVars(&args);
+    // also reports mistakes before loading everything
+    let playback = match or_fatal(DemoOptions::from_args(&args)) {
+        Some(DemoOptions::Play { file }) => Some(or_fatal(Playback::read(&file))),
+        _ => None,
+    };
+    if let Some(playback) = &playback {
+        settings.nosound = !playback.sound;
+    }
     set_settings(&settings);
 
     bridge_system_startup();
     bridge_global_progress(0, 0, 1);
 
+    let files = RefCell::new(Vec::new());
+    let add_file = |name: &[u8], kind| {
+        W_AddRawFilename(name, kind);
+        files.borrow_mut().push(demo::file_name(name));
+    };
     let add_command_line_files = || {
         for file in or_fatal(AddCommandLineFiles(&args, &dirs.game_dir)) {
-            W_AddRawFilename(&file.filename, file.kind);
+            add_file(&file.filename, file.kind);
         }
     };
 
     // The number is a rough indication of progress time.
     let startcode: &[(c_int, &dyn Fn())] = &[
         (1, &|| bridge_ddf_init()),
-        (1, &|| IdentifyVersion(&args, &dirs.game_dir)),
+        (1, &|| IdentifyVersion(&args, &dirs.game_dir, &add_file)),
         (1, &add_command_line_files),
         (1, &|| CheckTurbo(&args)),
         (1, &|| bridge_rad_init()),
@@ -153,26 +205,26 @@ fn E_Startup(mut args: Args) -> Args {
         done += share;
     }
     bridge_global_progress(100, 0, 100);
-    args
+    Started { args, files: files.take(), playback }
 }
 
 /// Adds an IWAD and EDGE.WAD. -ES-  2000/01/01 Rewritten.
-fn IdentifyVersion(args: &Args, game_dir: &[u8]) {
+fn IdentifyVersion(args: &Args, game_dir: &[u8], add_file: &dyn Fn(&[u8], filekind_e)) {
     debug!("- Identify Version");
     let wads = or_fatal(find_main_wads(
         args,
         game_dir,
         environment("DOOMWADDIR").as_deref(),
     ));
-    W_AddRawFilename(&wads.iwad, filekind_e::FLKIND_IWad);
+    add_file(&wads.iwad, filekind_e::FLKIND_IWad);
 
     let base = path::PATH_GetBasename(&wads.iwad);
     set_iwad_base(&to_c(base));
     debug!("IWAD BASE = [{}]", show(base));
 
-    W_AddRawFilename(&wads.edge_wad, filekind_e::FLKIND_EWad);
+    add_file(&wads.edge_wad, filekind_e::FLKIND_EWad);
     match &wads.definitions_wad {
-        Some(file) => W_AddRawFilename(file, filekind_e::FLKIND_DWad),
+        Some(file) => add_file(file, filekind_e::FLKIND_DWad),
         None => info!("No edgeds.wad found: the DDF files must come from elsewhere"),
     }
 }
@@ -185,9 +237,9 @@ fn CheckTurbo(args: &Args) {
     bridge_set_turbo(scale.unwrap_or(100));
 }
 
-fn E_InitialState(args: &Args) {
+fn E_InitialState(args: &Args, seed: c_int) {
     debug!("- Setting up Initial State...");
-    match or_fatal(FirstAction::from_args(args)) {
+    match FirstAction::from_args(args) {
         FirstAction::LoadGame(slot) => bridge_load_game(slot),
         FirstAction::ShowTitle => {
             debug!("- Startup: showing title screen.");
@@ -198,7 +250,7 @@ fn E_InitialState(args: &Args) {
             deathmatch,
             map,
             bots,
-        } => new_game(skill, deathmatch, &map, bots),
+        } => new_game(skill, deathmatch, &map, bots, seed),
     }
 }
 
@@ -207,9 +259,12 @@ fn E_InitialState(args: &Args) {
 ///
 /// -ACB- 1999/09/24 Written
 /// -ACB- 2004/05/31 Namespace'd
-fn E_Tick(recorder: &mut Option<StateRecorder>) -> std::ops::ControlFlow<()> {
+fn E_Tick(recorders: &mut Recorders) -> ControlFlow<()> {
     // -ES- 1998/09/11 It's a good idea to frequently check the heap
     // (Z_CheckHeap, which was already commented out in the C++ code)
+
+    // the player may have started another game
+    recorders.update_demo()?;
 
     bridge_big_stuff();
 
@@ -226,18 +281,65 @@ fn E_Tick(recorder: &mut Option<StateRecorder>) -> std::ops::ControlFlow<()> {
         bridge_con_ticker();
         bridge_m_ticker();
         if fresh {
+            recorders.begin_tic();
             bridge_g_ticker();
+            recorders.end_tic();
         }
         bridge_sound_ticker();
         bridge_music_ticker(); // -ACB- 1999/11/13 Improved music update routines
 
         bridge_net_update(); // check for new console commands
 
-        if let Some(recorder) = recorder {
+        if let Some(recorder) = &mut recorders.state {
             recorder.record()?;
         }
+        if recorders.update_demo()? == DemoStatus::ActionPending {
+            break; // the remaining tics follow after the next picture
+        }
     }
-    std::ops::ControlFlow::Continue(())
+    ControlFlow::Continue(())
+}
+
+/// What the command line asks to record or to play.
+struct Recorders {
+    state: Option<StateRecorder>,
+    demo: Option<Box<dyn DemoService>>,
+}
+
+impl Recorders {
+    fn begin_tic(&mut self) {
+        if let Some(demo) = &mut self.demo {
+            demo.begin_tic();
+        }
+    }
+
+    fn end_tic(&mut self) {
+        if let Some(demo) = &mut self.demo {
+            demo.end_tic().unwrap_or_else(demo_error);
+        }
+    }
+
+    /// The game ends together with the demo.
+    fn update_demo(&mut self) -> ControlFlow<(), DemoStatus> {
+        let Some(demo) = &mut self.demo else {
+            return ControlFlow::Continue(DemoStatus::Active);
+        };
+        match demo.update().unwrap_or_else(demo_error) {
+            DemoStatus::Complete => {
+                info!("The demo is complete.");
+                ControlFlow::Break(())
+            }
+            DemoStatus::Abandoned => {
+                warn!("The demo ends before the exit of the level.");
+                ControlFlow::Break(())
+            }
+            status => ControlFlow::Continue(status),
+        }
+    }
+}
+
+fn demo_error<T>(error: DemoError) -> T {
+    I_Error(&format!("{error}\n"))
 }
 
 /// Writes a checksum of the game state for every tic, then quits.  Used by
@@ -259,7 +361,7 @@ impl StateRecorder {
         })
     }
 
-    fn record(&mut self) -> std::ops::ControlFlow<()> {
+    fn record(&mut self) -> ControlFlow<()> {
         // 0 means that no level is being played
         let hash = bridge_state_hash();
         if hash != 0 {
@@ -269,10 +371,10 @@ impl StateRecorder {
             }
             self.remaining -= 1;
             if self.remaining <= 0 {
-                return std::ops::ControlFlow::Break(());
+                return ControlFlow::Break(());
             }
         }
-        std::ops::ControlFlow::Continue(())
+        ControlFlow::Continue(())
     }
 }
 

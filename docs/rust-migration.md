@@ -312,7 +312,7 @@ If a test fails, record the state checksum per object instead of per tic, and co
 - With this step the whole tic, from player command to checksum, runs in Rust.
 - `gameaction`, `gamestate` and `players[]` become fields of one `Game` structure. Exported functions serve the remaining C++ code.
 - The joystick curve in `e_input.cc` uses `powf`. This affects input only, not recorded games.
-- Port only the tic scheduling from `n_network.cc`. Demos are not implemented, so there is nothing to port for them.
+- Port only the tic scheduling from `n_network.cc`. The old code for demos was removed long ago, so there is nothing to port for them. New code in `edge-demo` records and plays demos for tests.
 
 **Done when** the gameplay tests pass without any C++ in the tic, apart from calls to sound, drawing and menus.
 

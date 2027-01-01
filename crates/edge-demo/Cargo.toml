@@ -1,0 +1,10 @@
+[package]
+name = "edge-demo"
+version = "0.1.0"
+edition = "2024"
+description = "Records the commands of all players and a checksum of the game for each tic, and plays them again"
+license = "GPL-2.0-or-later"
+publish = false
+
+[dependencies]
+log = "0.4.35"

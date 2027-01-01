@@ -27,6 +27,7 @@ dependencies = [
  "cc",
  "edge-bsp-gen",
  "edge-coal",
+ "edge-demo",
  "log",
 ]
 
@@ -78,6 +79,13 @@ version = "0.1.0"
 dependencies = [
  "edge-core",
  "edge-parse",
+ "log",
+]
+
+[[package]]
+name = "edge-demo"
+version = "0.1.0"
+dependencies = [
  "log",
 ]
 

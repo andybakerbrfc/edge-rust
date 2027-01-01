@@ -20,9 +20,17 @@ longer an options, the opportunity here is to separate out and simplify some dat
   * Move COAL, the script language of the status bar, to the crate edge-coal. The results of scripts must be identical.
   * Use both in the engine, and delete the two C++ folders.
 
+* Demo recording for test purposes. Demo recording was taken out in a previous release, so this functionality no longer exists. However in order to create a basis for testing the rust conversion, a demo recording mode is needed. The requirements:
+  * Player actions are recorded for each tick.
+  * The hash state of the gameplay is stored after each tick.
+  * The level name and gameplay options are stored in the header.
+  * The user must specify the level name on entry aswell as the output format.
+  * The demo recording *and* the game exist when the initial level is exited.
+  * Menu/console actions can be ignored.   
+
 ## Status
 
-All items are done, except the Boom generalisations, which are skipped as planned. The engine uses `edge-bsp-gen` and `edge-coal`. It does not use the other new crates yet.
+All items are done, except the Boom generalisations, which are skipped as planned. The engine uses `edge-bsp-gen`, `edge-coal` and `edge-demo`. It does not use the other new crates yet.
 
 | Item | Result |
 |---|---|
@@ -39,11 +47,13 @@ All items are done, except the Boom generalisations, which are skipped as planne
 | State for savegames | `RendererState` in `edge-renderer` |
 | glBSP | `edge-bsp-gen`, called through `src/node_builder.rs`. Only what EDGE uses was ported: not the BLOCKMAP, REJECT, normal nodes and compressed nodes |
 | COAL | `edge-coal`, called through `src/coal.rs` and the small C++ class `vm_c` in `cpp/src/vm_rust.cc`, which stays until step 10 |
+| Demos | `edge-demo`, called through `src/demo.rs`, records them with `-record` and plays them with `-playdemo`, see the [README](../README.md#demos). The crate reads and writes text and binary files |
+| Checksum of the game | Now also has the weapons, keys and powers of players, the lines and what they move, and the scripts. The gameplay tests have new recordings, made with the original C++ program |
 | C++ folders | `cpp/glbsp` and `cpp/coal` are deleted. Their authors, history and notes are in the `docs` folders of the two crates |
 
 `sector_t`, `line_t` and `player_t` were added after question 6, the shape of the level, the automap and the state for savegames after questions 4, 15, 16 and 18. As for `Mobj`, they contain only the data, not the code that moves floors, lights and weapons.
 
-24 new bugs of the C++ code are in [observed-bugs.md](observed-bugs.md), numbers 13 to 36. Numbers 30 to 36 are from step 1.
+25 new bugs of the C++ code are in [observed-bugs.md](observed-bugs.md), numbers 13 to 37. Numbers 30 to 36 are from step 1, and number 37 was found with demos.
 
 ### Differences of step 1
 
@@ -118,7 +128,19 @@ Answers marked with **review later** are used for now, and are to be reviewed af
 | 28 | **Results which are not a number,** such as the root of -2. In COAL, they are equal to every number. This comes from `-ffast-math`, and `edge-coal` does the same on purpose. Keep it? | Until the review. No script of EDGE depends on it |
 | 29 | **Step 0** of the original plan is not done: it removes `-ffast-math` from the C++ code and makes new recordings for the gameplay tests. Steps 2 and 3 do not need it, step 4 (the simulation) does. Do it next? | Yes, before step 2, so that all later steps are compared with the final recordings |
 
+### Demos
+
+| | Question | Recommendation |
+|---|---|---|
+| 30 | **Output format.** "The user must specify the output format" was understood as a choice between text and binary on the command line, without a default. Is this what was meant? | **Decided:** either meaning is good, so it stays as it is |
+| 31 | **Playback.** It was not asked for at first. Add it? | **Decided:** yes, and done: `-playdemo <file>` |
+| 32 | **Unrecorded actions.** Cheats, console commands and choices in the menus of RTS scripts change the game, but are not in the demo. Should cheats be turned off while recording? | **Decided:** no, demos are only for debugging |
+| 33 | **Contents of the checksum.** It did not have the weapons, keys and powers of players, or the state of lines and scripts. Add them? | **Decided:** yes, and done. Lines include the floors, ceilings, doors and switches they have set in motion |
+
 ### What was not tested
+
+- **Demos:** 12 games with random key presses, with and without sound and bots, were recorded in real time and played with the same checksums. They include pauses, menus and dead players who start the level again. In all of them a script ended the level, not an exit switch. Nobody has recorded a demo by hand yet, and levels which are part of a hub were not tried.
+- **New checksum:** the original C++ program first reproduced the old recordings, and then made the new ones. The current program gives the same in 24 runs of each level. These levels have no scripts. Two more games, with a script which waits, repeats and is turned off and on, also gave the same in both programs.
 
 - **Nodes:** the GWA files are the same as those of the C version, except for the time in them, for the 34 installed WADs with levels, 6,000 random levels and a very large one. Of 3,000 damaged WADs, 4 differ, see [Differences of step 1](#differences-of-step-1). Hexen levels and polyobjects occur only in the random levels.
 - **Scripts:** the instructions and results are the same as in C++ for the scripts of EDGE, and for over 43,000 of 44,000 random and damaged scripts. In about 460 others C++ crashed, and about 140 differ. Those examined were variables without a value, a few cases at the limit of the stack, a zero with another sign, and one script which needed more than 256 MB for texts.

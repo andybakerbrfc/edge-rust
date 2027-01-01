@@ -213,26 +213,23 @@ pub enum FirstAction {
 }
 
 impl FirstAction {
-    pub fn from_args(args: &Args) -> Result<Self, String> {
+    pub fn from_args(args: &Args) -> Self {
         let number = |option| args.M_GetParm(option).map(|v| atoi(v.to_bytes()));
 
         // do demos and loadgames first, as they contain all of the
         // necessary state already (in the demo file / savegame).
-        if ["-playdemo", "-timedemo", "-record"]
-            .iter()
-            .any(|option| args.has(option))
-        {
-            return Err("Demos are no longer supported\n".to_owned());
-        }
+        //
+        // Demos are played before this is called, and recording one starts a
+        // normal game (see `DemoOptions`).
         if let Some(slot) = number("-loadgame") {
-            return Ok(Self::LoadGame(slot));
+            return Self::LoadGame(slot);
         }
 
         // get skill / episode / map from parms
         let map = args.M_GetParm("-warp").map(|v| v.to_bytes().to_vec());
         let skill = number("-skill");
         if map.is_none() && skill.is_none() {
-            return Ok(Self::ShowTitle);
+            return Self::ShowTitle;
         }
 
         // deathmatch check...
@@ -245,7 +242,7 @@ impl FirstAction {
             0
         };
         // start the appropriate game based on parms
-        Ok(Self::NewGame {
+        Self::NewGame {
             // -KM- 1999/01/29 Use correct skill: 1 is easiest, not 0
             skill: skill.map_or(2, |skill| skill.wrapping_sub(1)),
             deathmatch,
@@ -253,6 +250,6 @@ impl FirstAction {
                 .filter(|map| !map.is_empty())
                 .unwrap_or_else(|| b"1".to_vec()),
             bots: number("-bots").unwrap_or(0),
-        })
+        }
     }
 }

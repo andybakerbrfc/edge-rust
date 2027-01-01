@@ -8,6 +8,8 @@ pub mod args;
 mod bridge;
 pub mod c_text;
 mod coal;
+mod demo;
+pub mod demo_options;
 pub mod directories;
 pub mod engine;
 pub mod game_files;

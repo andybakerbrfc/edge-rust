@@ -19,6 +19,8 @@
 #ifndef __N_NETWORK_H__
 #define __N_NETWORK_H__
 
+#include "e_player.h"
+
 #define MP_EDGE_PORT  26710
 
 #define MP_PROTOCOL_VER  1
@@ -53,6 +55,9 @@ bool N_BuildTiccmds(void);
 void N_ResetTics(void);
 
 void N_TiccmdTicker(void);
+
+// the command which the given player will use in the next tic.
+ticcmd_t *N_NextTiccmd(player_t *p);
 
 bool N_OpenBroadcastSocket(bool is_host);
 void N_CloseBroadcastSocket(void);

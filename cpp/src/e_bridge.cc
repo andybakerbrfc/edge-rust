@@ -135,6 +135,7 @@ std::string shot_dir;
 
 extern cvar_c m_language;
 extern cvar_c g_aggression;
+extern cvar_c m_goobers;
 
 cvar_c ddf_strict;
 cvar_c ddf_lax;
@@ -251,6 +252,33 @@ bridge_settings_t;
 
 static_assert(sizeof(gameflags_t) == 32, "gameflags_t in src/settings.rs must match");
 static_assert(sizeof(bridge_settings_t) == 80, "bridge_settings_t in src/settings.rs must match");
+
+// Same layout as bridge_command_t in src/bridge.rs
+typedef struct
+{
+	int player;
+	bool is_bot;
+
+	s16_t angleturn, mlookturn;
+	s8_t forwardmove, sidemove, upwardmove;
+	byte buttons, extbuttons;
+}
+bridge_command_t;
+
+// Same layout as bridge_level_t in src/bridge.rs
+typedef struct
+{
+	gameflags_t flags;
+
+	int skill;
+	int deathmatch;
+	int aggression;
+	int goobers;
+}
+bridge_level_t;
+
+static_assert(sizeof(bridge_command_t) == 16, "bridge_command_t in src/bridge.rs must match");
+static_assert(sizeof(bridge_level_t) == 48, "bridge_level_t in src/bridge.rs must match");
 
 // defines a function which just calls an existing one
 #define BRIDGE(name, call)  void name(void) { Guard([] { call; }); }
@@ -545,7 +573,9 @@ void bridge_load_game(int slot)
 	Guard([=] { G_DeferredLoadGame(slot); });
 }
 
-void bridge_new_game(int skill, int deathmatch, const char *map, int bots)
+// `level' has the options of a demo, or is NULL for those of the user
+void bridge_new_game(int skill, int deathmatch, const char *map, int bots,
+	int random_seed, const bridge_level_t *level)
 {
 	Guard([=]
 	{
@@ -562,9 +592,17 @@ void bridge_new_game(int skill, int deathmatch, const char *map, int bots)
 		SYS_ASSERT(G_MapExists(params.map));
 		SYS_ASSERT(params.map->episode);
 
-		params.random_seed = I_PureRandom();
+		params.random_seed = random_seed;
 
 		params.SinglePlayer(bots);
+
+		if (level)
+		{
+			params.CopyFlags(&level->flags);
+
+			g_aggression = level->aggression;
+			m_goobers    = level->goobers;
+		}
 
 		G_DeferredNewGame(params);
 	});
@@ -602,11 +640,107 @@ BRIDGE(bridge_sound_ticker, S_SoundTicker())
 BRIDGE(bridge_music_ticker, S_MusicTicker())
 BRIDGE(bridge_net_update,   N_NetUpdate())
 
+// ---- recording and playing demos ----
+
+// returns -1 when no level is being played
+int bridge_level_time(void)
+{
+	return (gamestate == GS_LEVEL) ? leveltime : -1;
+}
+
+// name of the current level, valid until the next level is loaded
+const char *bridge_level_name(void)
+{
+	return currmap->name.c_str();
+}
+
+void bridge_get_level(bridge_level_t *level)
+{
+	level->flags      = level_flags;
+	level->skill      = gameskill;
+	level->deathmatch = deathmatch;
+	level->aggression = g_aggression.d;
+	level->goobers    = m_goobers.d;
+}
+
+// Values are those of `PendingAction' in src/demo.rs
+int bridge_pending_action(void)
+{
+	switch (gameaction)
+	{
+		case ga_nothing:
+			return 0;
+
+		case ga_intermission:
+			return 2;
+
+		case ga_newgame:
+		case ga_loadgame:
+		case ga_endgame:
+			return 3;
+
+		default:
+			return 1;
+	}
+}
+
+// needs space for MAXPLAYERS commands, returns how many there are
+int bridge_get_next_commands(bridge_command_t *commands)
+{
+	int count = 0;
+
+	for (int pnum = 0; pnum < MAXPLAYERS; pnum++)
+	{
+		player_t *p = players[pnum];
+		if (! p) continue;
+
+		const ticcmd_t *cmd = N_NextTiccmd(p);
+		bridge_command_t *dest = &commands[count++];
+
+		dest->player      = pnum;
+		dest->is_bot      = (p->playerflags & PFL_Bot) ? true : false;
+		dest->angleturn   = cmd->angleturn;
+		dest->mlookturn   = cmd->mlookturn;
+		dest->forwardmove = cmd->forwardmove;
+		dest->sidemove    = cmd->sidemove;
+		dest->upwardmove  = cmd->upwardmove;
+		dest->buttons     = cmd->buttons;
+		dest->extbuttons  = cmd->extbuttons;
+	}
+
+	return count;
+}
+
+// replaces a command, does nothing if the player does not exist
+void bridge_set_next_command(const bridge_command_t *command)
+{
+	if (command->player < 0 || command->player >= MAXPLAYERS)
+		return;
+
+	player_t *p = players[command->player];
+	if (! p) return;
+
+	ticcmd_t *cmd = N_NextTiccmd(p);
+
+	cmd->angleturn   = command->angleturn;
+	cmd->mlookturn   = command->mlookturn;
+	cmd->forwardmove = command->forwardmove;
+	cmd->sidemove    = command->sidemove;
+	cmd->upwardmove  = command->upwardmove;
+	cmd->buttons     = command->buttons;
+	cmd->extbuttons  = command->extbuttons;
+}
+
+static_assert(MAXPLAYERS == 16, "MAXPLAYERS in src/bridge.rs must match");
+
 // ---- used when quitting ----
 
 BRIDGE(bridge_quit_net_game,  N_QuitNetGame())
 BRIDGE(bridge_stop_music,     S_StopMusic())
 BRIDGE(bridge_sound_shutdown, S_Shutdown())
+
+// stops sound, music, input and graphics, and closes the log files
+BRIDGE(bridge_system_shutdown, I_SystemShutdown())
 
 void bridge_sleep(int milliseconds)
 {

@@ -116,6 +116,16 @@ impl Random {
         i32::from(self.p_index) | (i32::from(self.p_step) << 8)
     }
 
+    /// State of the misc sequence, for recording demos.
+    pub fn misc_state(&self) -> u8 {
+        self.m_index
+    }
+
+    /// Restores a state returned by [`Random::misc_state`].
+    pub fn set_misc_state(&mut self, state: u8) {
+        self.m_index = state;
+    }
+
     /// Restores a state returned by [`Random::P_ReadRandomState`].
     pub fn P_WriteRandomState(&mut self, state: i32) {
         self.p_index = (state & 0xff) as u8;
@@ -135,6 +145,16 @@ static GAME: Mutex<Random> = Mutex::new(Random::new());
 
 fn game() -> MutexGuard<'static, Random> {
     GAME.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// State of the game's misc sequence, for recording demos.
+pub(crate) fn misc_state() -> u8 {
+    game().misc_state()
+}
+
+/// Sets the state of the game's misc sequence, for playing demos.
+pub(crate) fn set_misc_state(state: u8) {
+    game().set_misc_state(state);
 }
 
 #[unsafe(no_mangle)]
