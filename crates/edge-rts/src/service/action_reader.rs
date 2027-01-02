@@ -250,7 +250,8 @@ pub fn read_action(command: &Command, script: &RadScript) -> Result<RadScriptAct
                 let message = format!("{written}: too many monsters (limit is 10)");
                 return Err(command.problem(message));
             }
-            RadScriptAction::WaitUntilDead { monsters: pars.to_vec() }
+            // RadScriptService::load sets the tag, because it must be different in all files
+            RadScriptAction::WaitUntilDead { tag: 0, monsters: pars.to_vec() }
         }
         name => unreachable!("{name} is in the table of commands, but is not an action"),
     })

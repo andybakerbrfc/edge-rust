@@ -99,6 +99,10 @@ pub struct DefParser<'a> {
     source: &'a SourceText,
     options: ParserOptions,
     lexer: DefLexer<'a>,
+    // -AJA- 1999/09/12: Made these static.  The variable `defines' was
+    //       clashing with the one in rad_trig.c.  Ugh.
+    //
+    // In Rust, each parser has its own.
     /// Names and values.
     defines: Vec<(&'a [u8], Vec<u8>)>,
     /// The name or value which is being read.  It can consist of several

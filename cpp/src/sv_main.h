@@ -350,13 +350,6 @@ void SV_CopySlot(const char *src_name, const char *dest_name);
 
 
 //
-//  DEBUGGING
-//
-
-void SV_DumpSaveGame(int slot);
-
-
-//
 //  EXTERNAL DEFS
 //
 

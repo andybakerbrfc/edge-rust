@@ -887,9 +887,7 @@ public:
 
 public:
 	void Default();
-	void CopyDetail(mobjtype_c &src);
 
-	void DLightCompatibility(void);
 
 private:
 	// disable copy construct and assignment operator
@@ -917,7 +915,6 @@ public:
 	int GetSize() {	return array_entries; } 
 	int Insert(mobjtype_c *m) { return InsertObject((void*)&m); }
 	mobjtype_c* operator[](int idx) { return *(mobjtype_c**)FetchObject(idx); } 
-	bool MoveToEnd(int idx);
 
 	// Search Functions
 	int FindFirst(const char *name, int startpos = -1);
@@ -935,9 +932,7 @@ public:
 
 extern mobjtype_container_c mobjtypes;
 
-void DDF_MobjGetBenefit(const char *info, void *storage);
 
-bool DDF_ReadThings(void *data, int size);
 
 #endif /*__DDF_MOBJ_H__*/
 

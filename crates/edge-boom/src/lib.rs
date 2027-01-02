@@ -5,7 +5,7 @@
 //! in `edge-core`.  The caller supplies the contents of the lumps, so there are
 //! no ports.
 //!
-//! The engine does not use this crate yet.  The C++ versions are
+//! The engine uses it through `src/w_ddf.rs`.  The originals were
 //! `DDF_ParseANIMATED` in `cpp/ddf/anim.cc` and `DDF_ParseSWITCHES` in
 //! `cpp/ddf/switch.cc`.
 //!

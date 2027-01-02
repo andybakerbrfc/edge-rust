@@ -4,22 +4,15 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Sources which are not part of the Linux build: other platforms, and old
-/// code which the original makefiles did not compile either.
+/// Sources which are not part of the Linux build.
 const EXCLUDED: &[&str] = &[
+    // the old network code, which is only kept for later reference
+    "cpp/src/n_bcast.cc",
+    "cpp/src/n_reliable.cc",
+    // for other platforms
     "cpp/epi/epi_macosx.cc",
     "cpp/epi/epi_win32.cc",
     "cpp/epi/filesystem_win32.cc",
-    "cpp/epi/fxp_bbox.cc",
-    "cpp/epi/fxp_fixed.cc",
-    "cpp/epi/fxp_vector.cc",
-    "cpp/epi/pri_heap.cc",
-    "cpp/src/e_splash.cc",
-    "cpp/src/r_camera.cc",
-    "cpp/src/s_humid.cc",
-    "cpp/src/sv_dump.cc",
-    "cpp/src/tinybsp.cc",
-    "cpp/src/unx_main.cc",
     "cpp/src/w32_mus.cc",
     "cpp/src/w32_music.cc",
     "cpp/src/w32_net.cc",
@@ -41,10 +34,6 @@ fn main() {
         .iter()
         .filter_map(|arg| arg.strip_prefix("-l"))
         .for_each(|lib| println!("cargo:rustc-link-lib={lib}"));
-
-    // The original link step used -ffast-math, which also makes the CPU
-    // flush denormal floats to zero.  Gameplay must not change, so keep it.
-    println!("cargo:rustc-link-arg-bins=-ffast-math");
 
     build_wads();
 }
@@ -74,9 +63,10 @@ fn sdl_config(arg: &str) -> Vec<String> {
         .collect()
 }
 
-// The optimisation levels and floating point flags below are those of the
-// original Linux makefile.  They are fixed, rather than following the Cargo
-// profile, so that debug and release builds play identically.
+// The original Linux makefile used -ffast-math, here and for linking.  It is
+// left out, because Rust has nothing like it: with standard floating point,
+// C++ and Rust calculate the same, at every optimisation level.  See
+// docs/rust-migration.md.
 
 fn build_cpp() {
     let mut build = cc::Build::new();
@@ -84,7 +74,9 @@ fn build_cpp() {
         .cpp(true)
         .include("cpp")
         .opt_level(2)
-        .flag("-ffast-math")
+        .flag("-fno-math-errno")
+        // never combine a multiplication and an addition, as in Rust
+        .flag("-ffp-contract=off")
         .flag("-fno-strict-aliasing")
         .define("LINUX", None)
         .define("USE_OGG", None)

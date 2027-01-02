@@ -4,8 +4,8 @@
 //! not know where a model comes from: `edge-ddf` creates definitions from DDF
 //! files.
 //!
-//! The engine does not use this crate yet.  The C++ versions of the
-//! definitions are in `cpp/ddf/`.
+//! The engine reads the definitions with it, and then copies them into the C++
+//! versions in `cpp/ddf/`.  It does not use the rest yet.
 //!
 //! Copyright (C) 1999-2009 The EDGE Team.  GPL version 2 or later.
 

@@ -58,6 +58,7 @@ impl EntryTarget for Sound {
             "LOOP" => self.looping = reader.boolean(value)?,
             "PRECIOUS" => self.precious = reader.boolean(value)?,
             "MAX_DISTANCE" => self.max_distance = reader.float(value)?,
+            // -AJA- ignore these for backwards compatibility
             "BITS" | "STEREO" => {},
         })
     }

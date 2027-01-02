@@ -40,9 +40,6 @@
 #include "rad_defs.h"
 #include "rad_trig.h"
 
-extern std::vector<plane_move_t *>  active_planes;
-extern std::vector<slider_move_t *> active_sliders;
-extern std::vector<button_t *>      active_buttons;
 
 // 64-bit FNV-1a
 static unsigned long long hash;
@@ -121,9 +118,9 @@ static void AddLines(void)
 		Add(ld->special ? ld->special->number : 0);
 	}
 
-	for (size_t i = 0; i < active_planes.size(); i++)
+	for (int i = 0; i < active_plane_count(); i++)
 	{
-		const plane_move_t *pm = active_planes[i];
+		const plane_move_t *pm = active_plane_at(i);
 
 		Add((int)(pm->sector - sectors));
 		Add(pm->is_ceiling); Add(pm->is_elevator);
@@ -149,9 +146,9 @@ static void AddLines(void)
 			Add(pm->speed);
 	}
 
-	for (size_t i = 0; i < active_sliders.size(); i++)
+	for (int i = 0; i < active_slider_count(); i++)
 	{
-		const slider_move_t *sm = active_sliders[i];
+		const slider_move_t *sm = active_slider_at(i);
 
 		Add((int)(sm->line - lines));
 		Add(sm->opening); Add(sm->target);
@@ -164,9 +161,9 @@ static void AddLines(void)
 	}
 
 	// entries which are not in use have no line
-	for (size_t i = 0; i < active_buttons.size(); i++)
+	for (size_t i = 0; i < (size_t)button_count(); i++)
 	{
-		const button_t *b = active_buttons[i];
+		const button_t *b = button_at(i);
 		if (! b->line) continue;
 
 		Add((int)(b->line - lines));

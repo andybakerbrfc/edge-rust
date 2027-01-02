@@ -1,4 +1,8 @@
-use crate::domain::{LumpError, LumpId, LumpInfo, LumpList, LumpName, TextureLumps};
+use std::path::Path;
+
+use crate::domain::{
+    ArchiveKind, LumpData, LumpError, LumpId, LumpInfo, LumpList, LumpName, TextureLumps,
+};
 
 pub trait LumpService {
     /// All lumps of all archives.  The position is the [`LumpId`].
@@ -30,6 +34,16 @@ pub trait LumpService {
     /// The number of archives, including those with GL nodes.  Each of those
     /// comes straight after its WAD.
     fn archive_count(&self) -> usize;
+
+    /// The file which contains an archive.
+    ///
+    /// # Panics
+    /// If there is no such archive.
+    fn archive_path(&self, archive: usize) -> &Path;
+
+    /// # Panics
+    /// If there is no such archive.
+    fn archive_kind(&self, archive: usize) -> ArchiveKind;
 
     /// The lumps in a list of one archive (`W_GetListLumps`).
     ///
@@ -78,5 +92,5 @@ pub trait LumpService {
     fn palette_for(&self, id: LumpId) -> Option<LumpId>;
 
     /// Loads the lump (`W_ReadLump`).
-    fn read(&self, id: LumpId) -> Result<Vec<u8>, LumpError>;
+    fn read(&self, id: LumpId) -> Result<LumpData, LumpError>;
 }

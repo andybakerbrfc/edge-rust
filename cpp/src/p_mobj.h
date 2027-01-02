@@ -351,8 +351,6 @@ public:
 	void SetAboveMo(mobj_t *ref);
 	void SetBelowMo(mobj_t *ref);
 	void SetRealSource(mobj_t *ref);
-
-	void ClearStaleRefs();
 };
 
 // Item-in-Respawn-que Structure -ACB- 1998/07/30

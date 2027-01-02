@@ -39,10 +39,14 @@ enum
 };  // bbox coordinates
 
 // Bounding box functions.
+// Implemented in Rust: see src/m_bbox.rs
+
+extern "C" {
+
 void M_ClearBox(float * box);
 void M_AddToBox(float * box, float x, float y);
-void M_CopyBox(float * box, float * other);
-void M_UnionBox(float * box, float * other);
+
+} // extern "C"
 
 #endif /* __M_BBOX_H__ */
 

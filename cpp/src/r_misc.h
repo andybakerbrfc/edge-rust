@@ -75,11 +75,11 @@ extern float pixel_aspect;
 
 //
 // Utility functions.
-angle_t R_PointToAngle(float x1, float y1, float x2, float y2);
-float R_PointToDist(float x1, float y1, float x2, float y2);
+extern "C" angle_t R_PointToAngle(float x1, float y1, float x2, float y2);
+extern "C" float R_PointToDist(float x1, float y1, float x2, float y2);
 float R_ScaleFromGlobalAngle(angle_t visangle);
-subsector_t *R_PointInSubsector(float x, float y);
-region_properties_t *R_PointGetProps(subsector_t *sub, float z);
+extern "C" subsector_t *R_PointInSubsector(float x, float y);
+extern "C" region_properties_t *R_PointGetProps(subsector_t *sub, float z);
 
 //
 // REFRESH - the actual rendering functions.
@@ -95,7 +95,7 @@ void R_Init(void);
 // -ES- 1998/09/11 Added these prototypes.
 void R_SetViewSize(int blocks);
 
-void R_StartFading(int start, int range);
+extern "C" void R_StartFading(int start, int range);
 
 #endif /* __R_MAIN_H__ */
 

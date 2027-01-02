@@ -31,6 +31,8 @@
 #include "epi/file.h"
 #include "epi/utility.h"
 
+#include <vector>
+
 typedef enum
 {
 	FLKIND_IWad = 0,  // iwad file
@@ -60,22 +62,21 @@ public:
 	int texture2;
 };
 
+// same order as in src/w_wad.rs
 typedef enum
 {
 	LMPLST_Sprites,
 	LMPLST_Flats,
-	LMPLST_Patches
+	LMPLST_Patches,
+	LMPLST_Colourmaps,
+	LMPLST_Textures,
+	LMPLST_HiRes
 }
 lumplist_e;
 
-extern int numlumps;
-extern int addwadnum;
-
-void W_AddRawFilename(const char *file, int kind);
-void W_InitMultipleFiles(void);
-void W_ReadDDF(void);
-void W_ReadCoalLumps(void);
-
+// Implemented in Rust: see crates/edge-lump and src/w_wad.rs
+extern "C"
+{
 int W_CheckNumForName2(const char *name);
 int W_CheckNumForName_GFX(const char *name);
 int W_GetNumForName2(const char *name);
@@ -84,32 +85,35 @@ int W_CheckNumForTexPatch(const char *name);
 int W_LumpLength(int lump);
 
 void W_DoneWithLump(const void *ptr);
-void W_DoneWithLump_Flushable(const void *ptr);
 const void *W_CacheLumpNum2(int lump);
 const void *W_CacheLumpName2(const char *name);
-void W_PreCacheLumpNum(int lump);
-void W_PreCacheLumpName(const char *name);
-void *W_LoadLumpNum(int lump);
-void *W_LoadLumpName(const char *name);
 bool W_VerifyLumpName(int lump, const char *name);
 const char *W_GetLumpName(int lump);
-int W_CacheInfo(int level);
-byte *W_ReadLumpAlloc(int lump, int *length);
+
+int W_GetPaletteForLump(int lump);
+int W_FindFlatSequence(const char *start, const char *end, 
+    int *s_offset, int *e_offset);
+void W_GetTextureLumps(int file, wadtex_resource_c *res);
+int W_GetNumFiles(void);
+void W_ShowLumps(int for_file, const char *match);
+void W_ShowFiles(void);
+
+int wad_file_kind(int file);
+const char *wad_file_path(int file);
+int wad_file_definition(int file, const char *name);
+int wad_list_size(int file, int which);
+int wad_list_lump(int file, int which, int index);
+}
+
+// Implemented in w_wad.cc
+void W_ReadCoalLumps(void);
+
 
 epi::file_c *W_OpenLump(int lump);
 epi::file_c *W_OpenLump(const char *name);
 
-const char *W_GetFileName(int lump);
-int W_GetPaletteForLump(int lump);
-int W_FindFlatSequence(const char *start, const char *end, 
-    int *s_offset, int *e_offset);
-epi::u32array_c& W_GetListLumps(int file, lumplist_e which);
-void W_GetTextureLumps(int file, wadtex_resource_c *res);
+std::vector<int> W_GetListLumps(int file, lumplist_e which);
 void W_ProcessTX_HI(void);
-int W_GetNumFiles(void);
-int W_GetFileForLump(int lump);
-void W_ShowLumps(int for_file, const char *match);
-void W_ShowFiles(void);
 
 // Define this only in an emergency.  All these debug printfs quickly
 // add up, and it takes only a few seconds to end up with a 40 meg debug file!

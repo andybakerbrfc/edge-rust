@@ -60,7 +60,6 @@ public:
 
 public:
 	void Default(void);
-	void CopyDetail(pl_entry_c &src);
 
 	// Member vars....
 	int number;
@@ -99,7 +98,6 @@ public:
 
 extern pl_entry_container_c playlist;		// -ACB- 2004/06/04 Implemented
 
-bool DDF_ReadMusicPlaylist(void *data, int size);
 
 #endif // __DDF_MUS_H__
 

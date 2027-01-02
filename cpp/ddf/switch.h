@@ -44,7 +44,6 @@ public:
 
 public:
 	void Default(void);
-	void CopyDetail(switchdef_c &src);
 
 	// Member vars....
 	epi::strent_c name;
@@ -85,9 +84,7 @@ public:
 
 extern switchdef_container_c switchdefs; 	// -ACB- 2004/06/04 Implemented
 
-bool DDF_ReadSwitch(void *data, int size);
 
-void DDF_ParseSWITCHES(const byte *data, int size);
 
 #endif  /*__DDF_SWTH_H__*/
 

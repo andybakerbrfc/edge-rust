@@ -10,6 +10,9 @@ pub struct ActionName {
 }
 
 /// Creates an action from the text in its brackets.
+///
+/// -AJA- 1999/08/09: This function handles the argument when brackets
+/// are present (e.g. "WEAPON_SHOOT(FIREBALL)").  NULL if unused.
 pub enum Parameter {
     /// `NOTHING`
     Nothing,

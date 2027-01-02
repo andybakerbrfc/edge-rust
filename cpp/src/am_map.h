@@ -50,7 +50,7 @@ typedef struct
 }
 mline_t;
 
-void AM_InitLevel(void);
+extern "C" void AM_InitLevel(void);
 
 // Called by main loop.
 bool AM_Responder(event_t * ev);
@@ -64,7 +64,7 @@ void AM_Drawer(float x, float y, float w, float h, mobj_t *focus);
 
 // Called to force the automap to quit
 // if the level is completed while it is up.
-void AM_Stop(void);
+extern "C" void AM_Stop(void);
 
 
 // color setting API

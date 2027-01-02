@@ -472,35 +472,31 @@ savearray_t sv_array_slider_move =
 
 //----------------------------------------------------------------------------
 
-extern std::vector<button_t *> active_buttons;
-
 int SV_ButtonCountElems(void)
 {
 	// Note: also saves the unused button_ts (btimer == 0)
-	return (int)active_buttons.size();
+	return button_count();
 }
 
 void *SV_ButtonGetElem(int index)
 {
-	if (index < 0 || index >= (int)active_buttons.size())
+	if (index < 0 || index >= button_count())
 	{
 		I_Warning("LOADGAME: Invalid Button: %d\n", index);
 		index = 0;
 	}	
 
-	return active_buttons[index];
+	return button_at(index);
 }
 
 int SV_ButtonFindElem(button_t *elem)
 {
 	int index = 0;
 
-	std::vector<button_t *>::iterator LI;
-
-	for (LI=active_buttons.begin(); LI != active_buttons.end() && (*LI) != elem; LI++)
+	while (index < button_count() && button_at(index) != elem)
 		index++;
 
-	if (LI == active_buttons.end())
+	if (index == button_count())
 		I_Error("LOADGAME: No such LightPtr: %p\n", elem);
 
 	return index;
@@ -511,13 +507,7 @@ void SV_ButtonCreateElems(int num_elems)
 	P_ClearButtons();
 	
 	for (; num_elems > 0; num_elems--)
-	{
-		button_t *b = new button_t;
-
-		Z_Clear(b, button_t, 1);
-
-		active_buttons.push_back(b);
-	}
+		new_button();
 }
 
 void SV_ButtonFinaliseElems(void)
@@ -528,31 +518,29 @@ void SV_ButtonFinaliseElems(void)
 
 //----------------------------------------------------------------------------
 
-extern std::vector<light_t *> active_lights;
-
 int SV_LightCountElems(void)
 {
-	return (int)active_lights.size();
+	return light_count();
 }
 
 void *SV_LightGetElem(int index)
 {
-	if (index < 0 || index >= (int)active_lights.size())
+	light_t *light = light_at(index);
+
+	if (! light)
 		I_Error("LOADGAME: Invalid Light: %d\n", index);
 
-	return active_lights[index];
+	return light;
 }
 
 int SV_LightFindElem(light_t *elem)
 {
 	int index = 0;
 
-	std::vector<light_t *>::iterator LI;
-
-	for (LI=active_lights.begin(); LI != active_lights.end() && (*LI) != elem; LI++)
+	while (index < light_count() && light_at(index) != elem)
 		index++;
 
-	if (LI == active_lights.end())
+	if (index == light_count())
 		I_Error("LOADGAME: No such LightPtr: %p\n", elem);
 
 	return index;
@@ -701,21 +689,19 @@ void SV_TipFinaliseElems(void)
 
 //----------------------------------------------------------------------------
 
-extern std::vector<plane_move_t *> active_planes;
-
 int SV_PlaneMoveCountElems(void)
 {
-	return (int)active_planes.size();
+	return active_plane_count();
 }
 
 void *SV_PlaneMoveGetElem(int index)
 {
 	// Note: the index value starts at 0.
 
-	if (index < 0 || index >= (int)active_planes.size())
+	if (index < 0 || index >= active_plane_count())
 		I_Error("LOADGAME: Invalid PlaneMove: %d\n", index);
 
-	return active_planes[index];
+	return active_plane_at(index);
 }
 
 int SV_PlaneMoveFindElem(plane_move_t *elem)
@@ -724,16 +710,10 @@ int SV_PlaneMoveFindElem(plane_move_t *elem)
 
 	int index = 0;
 
-	std::vector<plane_move_t *>::iterator PMI;
-
-	for (PMI = active_planes.begin();
-		 PMI != active_planes.end() && (*PMI) != elem;
-		 PMI++)
-	{
+	while (index < active_plane_count() && active_plane_at(index) != elem)
 		index++;
-	}
 
-	if (PMI == active_planes.end())
+	if (index == active_plane_count())
 		I_Error("LOADGAME: No such PlaneMove: %p\n", elem);
 
 	return index;
@@ -745,12 +725,8 @@ void SV_PlaneMoveCreateElems(int num_elems)
 
 	for (; num_elems > 0; num_elems--)
 	{
-		plane_move_t *pmov = new plane_move_t;
-
-		Z_Clear(pmov, plane_move_t, 1);
-
-		// link it in
-		P_AddActivePlane(pmov);
+		// all fields are zero
+		P_NewActivePlane();
 	}
 }
 
@@ -762,21 +738,19 @@ void SV_PlaneMoveFinaliseElems(void)
 
 //----------------------------------------------------------------------------
 
-extern std::vector<slider_move_t *> active_sliders;
-
 int SV_SliderMoveCountElems(void)
 {
-	return (int)active_sliders.size();
+	return active_slider_count();
 }
 
 void *SV_SliderMoveGetElem(int index)
 {
 	// Note: the index value starts at 0.
 
-	if (index < 0 || index >= (int)active_sliders.size())
+	if (index < 0 || index >= active_slider_count())
 		I_Error("LOADGAME: Invalid SliderMove: %d\n", index);
 
-	return active_sliders[index];
+	return active_slider_at(index);
 }
 
 int SV_SliderMoveFindElem(slider_move_t *elem)
@@ -785,16 +759,10 @@ int SV_SliderMoveFindElem(slider_move_t *elem)
 
 	int index = 0;
 
-	std::vector<slider_move_t *>::iterator SMI;
-
-	for (SMI = active_sliders.begin();
-		 SMI != active_sliders.end() && (*SMI) != elem;
-		 SMI++)
-	{
+	while (index < active_slider_count() && active_slider_at(index) != elem)
 		index++;
-	}
 
-	if (SMI == active_sliders.end())
+	if (index == active_slider_count())
 		I_Error("LOADGAME: No such SliderMove: %p\n", elem);
 
 	return index;
@@ -806,24 +774,16 @@ void SV_SliderMoveCreateElems(int num_elems)
 
 	for (; num_elems > 0; num_elems--)
 	{
-		slider_move_t *smov = new slider_move_t;
-
-		Z_Clear(smov, slider_move_t, 1);
-
-		// link it in
-		P_AddActiveSlider(smov);
+		// all fields are zero
+		P_NewActiveSlider();
 	}
 }
 
 void SV_SliderMoveFinaliseElems(void)
 {
-	std::vector<slider_move_t *>::iterator SMI;
-
-	for (SMI = active_sliders.begin();
-		 SMI != active_sliders.end();
-		 SMI++)
+	for (int i = 0; i < active_slider_count(); i++)
 	{
-		slider_move_t *smov = *SMI;
+		slider_move_t *smov = active_slider_at(i);
 
 		if (smov->line)
 			smov->line_len = R_PointToDist(0, 0, smov->line->dx, smov->line->dy);

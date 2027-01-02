@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
-use edge_lump::domain::{ArchiveEntry, ArchiveKind, LumpError, LumpName};
+use edge_lump::domain::{ArchiveEntry, ArchiveKind, LumpData, LumpError, LumpName};
 use edge_lump::port::{InboundArchivePort, InboundGlNodesPort};
 use edge_lump::service::IndexedLumpService;
 
@@ -99,8 +99,8 @@ impl InboundArchivePort for FakeArchive {
         &self.entries
     }
 
-    fn read(&self, index: usize) -> Result<Vec<u8>, LumpError> {
-        Ok(self.contents[index].clone())
+    fn read(&self, index: usize) -> Result<LumpData, LumpError> {
+        Ok(LumpData::from(&self.contents[index][..]))
     }
 }
 

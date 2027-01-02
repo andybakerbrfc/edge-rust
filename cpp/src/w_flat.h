@@ -39,7 +39,7 @@
 
 void W_InitFlats(void);
 void W_InitPicAnims(void);
-void W_PrecacheLevel(void);
+extern "C" void W_PrecacheLevel(void);
 
 #endif /* __R_DATA__ */
 

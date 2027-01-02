@@ -39,9 +39,9 @@ void CON_MessageLDF(const char *lookup, ...);
 
 // -ACB- 1999/09/22
 // Introduced because MSVC and DJGPP handle #defines differently
-void CON_PlayerMessage(int plyr, const char *message, ...) GCCATTR((format(printf, 2, 3)));
+extern "C" void CON_PlayerMessage(int plyr, const char *message, ...) GCCATTR((format(printf, 2, 3)));
 // Looks up in LDF.
-void CON_PlayerMessageLDF(int plyr, const char *message, ...);
+extern "C" void CON_PlayerMessageLDF(int plyr, const char *message, ...);
 
 // this color will apply to the next CON_Message or CON_Printf call.
 void CON_MessageColor(rgbcol_t col);

@@ -98,8 +98,8 @@ void R_AddFlatAnim(animdef_c *anim)
 			return;
 		}
 
-		epi::u32array_c& lumps = W_GetListLumps(file, LMPLST_Flats);
-		int total = lumps.GetSize();
+		std::vector<int> lumps = W_GetListLumps(file, LMPLST_Flats);
+		int total = (int)lumps.size();
 
 		SYS_ASSERT(s_offset <= e_offset);
 		SYS_ASSERT(e_offset < total);
@@ -259,8 +259,8 @@ void W_InitFlats(void)
 
 	for (file=0; file < max_file; file++)
 	{
-		epi::u32array_c& lumps = W_GetListLumps(file, LMPLST_Flats);
-		int lumpnum = lumps.GetSize();
+		std::vector<int> lumps = W_GetListLumps(file, LMPLST_Flats);
+		int lumpnum = (int)lumps.size();
 
 		if (lumpnum == 0)
 			continue;

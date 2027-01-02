@@ -120,7 +120,6 @@ public:
 	
 public:
 	void Default(void);
-	void CopyDetail(mapdef_c &src);
 
 	// Member vars....
 	epi::strent_c name;
@@ -194,7 +193,6 @@ public:
 
 extern mapdef_container_c mapdefs;			// -ACB- 2004/06/29 Implemented
 
-bool DDF_ReadLevels(void *data, int size);
 
 #endif // __DDF_LEVEL_H__
 

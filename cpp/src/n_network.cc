@@ -25,8 +25,6 @@
 #include "epi/types.h"
 #include "epi/endianess.h"
 
-#include "n_bcast.h"
-#include "n_reliable.h"
 #include "n_network.h"
 
 #include "dm_state.h"

@@ -26,60 +26,18 @@
 #ifndef __P_BOT_H__
 #define __P_BOT_H__
 
-#include "ddf/types.h"
+// Implemented in Rust: see src/play/p_bot.rs
 
+extern "C" {
 
 extern int bot_skill;  // 0 to 2
-
-
-// This describes what action the bot wants to do.
-// It will be translated to a ticcmd_t by P_BotPlayerBuilder.
-
-typedef struct botcmd_s
-{
-	int move_speed;
-	angle_t move_angle;
-
-	// Object which we want to face, NULL if none
-	struct mobj_s *face_mobj;
-
-	// The weapon we want to use. -1 if the current one is fine.
-	int new_weapon;
-
-	bool attack;
-	bool second_attack;
-	bool use;
-	bool jump;
-} 
-botcmd_t;
-
-
-typedef struct bot_s
-{
-	struct player_s *pl;
-
-	int confidence;
-	int patience;
-
-	angle_t angle;
-
-	int weapon_count;
-	int move_count;
-	int use_count;
-
-	// last position, to check if we actually moved
-	float last_x, last_y;
-
-	angle_t strafedir;
-
-	botcmd_t cmd;
-}
-bot_t;
 
 void P_BotCreate(struct player_s *pl, bool recreate);
 
 void BOT_BeginLevel(void);
 void BOT_EndLevel(void);
+
+} // extern "C"
 
 #endif // __P_BOT_H__
 

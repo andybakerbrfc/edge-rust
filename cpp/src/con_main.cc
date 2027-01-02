@@ -197,14 +197,14 @@ int CMD_Crc(char **argv, int argc)
 		else
 		{
 			length = W_LumpLength(lump);
-			data = (const byte*)W_LoadLumpNum(lump);
+			data = (const byte*)W_CacheLumpNum(lump);
 
 			epi::crc32_c result;
 
 			result.Reset();
 			result.AddBlock(data, length);
 
-			Z_Free((void*)data);
+			W_DoneWithLump(data);
 
 			CON_Printf("  %s  %d bytes  crc = %08x\n", argv[i], length, result.crc);
 		}

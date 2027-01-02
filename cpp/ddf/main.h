@@ -108,28 +108,17 @@ extern bool lax_errors;
 // if true, disable warning messages
 extern bool no_warnings;
 
-void DDF_Init(int _engine_ver);
-void DDF_CleanUp(void);
-void DDF_SetWhere(const std::string& dir);
-
-void DDF_Load(epi::file_c *f);
-
-bool DDF_MainParseCondition(const char *str, condition_check_t *cond);
-void DDF_MainGetWhenAppear(const char *info, void *storage);
-void DDF_MainGetRGB(const char *info, void *storage);
-bool DDF_MainDecodeBrackets(const char *info, char *outer, char *inner, int buf_len);
-const char *DDF_MainDecodeList(const char *info, char divider, bool simple);
-void DDF_GetLumpNameForFile(const char *filename, char *lumpname);
+void DDF_Init(void);
 
 int DDF_CompareName(const char *A, const char *B);
 
-bool DDF_WeaponIsUpgrade(weapondef_c *weap, weapondef_c *old);
+extern "C" bool DDF_WeaponIsUpgrade(weapondef_c *weap, weapondef_c *old);
 
-bool DDF_IsBoomLineType(int num);
-bool DDF_IsBoomSectorType(int num);
-void DDF_BoomClearGenTypes(void);
-linetype_c *DDF_BoomGetGenLine(int number);
-sectortype_c *DDF_BoomGetGenSector(int number);
+extern "C" bool DDF_IsBoomLineType(int num);
+extern "C" bool DDF_IsBoomSectorType(int num);
+extern "C" void DDF_BoomClearGenTypes(void);
+extern "C" linetype_c *DDF_BoomGetGenLine(int number);
+extern "C" sectortype_c *DDF_BoomGetGenSector(int number);
 
 #endif /* __DDF_MAIN_H__ */
 

@@ -4,6 +4,7 @@ mod common;
 mod action_names;
 mod animation_target;
 mod attack_target;
+mod checking_def_completion_service;
 mod colourmap_target;
 mod damage_fields;
 mod def_lexer;

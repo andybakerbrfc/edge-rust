@@ -10,7 +10,7 @@
 //!
 //! The grammar is described in `docs/edge-rts-bnf.md`.
 //!
-//! The engine does not use this crate yet.  The C++ version is
+//! The engine uses it through `src/w_rts.rs`.  The original, now deleted, was
 //! `cpp/src/rad_pars.cc`, and `RAD_ParseScript` in `cpp/src/rad_trig.cc`.
 //!
 //! Copyright (C) 1999-2009 The EDGE Team.  GPL version 2 or later.

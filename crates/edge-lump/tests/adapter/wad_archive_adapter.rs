@@ -17,9 +17,9 @@ fn reads_the_directory_and_lumps_of_a_wad() {
 
     let entries: Vec<_> = archive.entries().iter().map(|e| (&e.raw_name, e.size)).collect();
     assert_eq!(entries, [(b"MAP01\0\0\0", 0), (b"things\0\0", 3), (b"B\0\0\0\0\0\0\0", 1)]);
-    assert_eq!(archive.read(2).unwrap(), b"d");
-    assert_eq!(archive.read(1).unwrap(), b"abc");
-    assert_eq!(archive.read(0).unwrap(), b"");
+    assert_eq!(*archive.read(2).unwrap(), *b"d");
+    assert_eq!(*archive.read(1).unwrap(), *b"abc");
+    assert_eq!(*archive.read(0).unwrap(), *b"");
     assert!(matches!(archive.read(3), Err(LumpError::NoSuchLump)));
 }
 
@@ -58,5 +58,5 @@ fn a_damaged_lump_does_not_affect_the_others() {
     let archive = WadArchiveAdapter::open(&file.0).unwrap();
 
     assert!(matches!(archive.read(0), Err(LumpError::OutsideFile)));
-    assert_eq!(archive.read(1).unwrap(), b"def");
+    assert_eq!(*archive.read(1).unwrap(), *b"def");
 }

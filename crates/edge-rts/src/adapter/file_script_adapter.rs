@@ -17,6 +17,13 @@ impl FileScriptAdapter {
         FileScriptAdapter { directory, files }
     }
 
+    /// Loads the script file into memory for parsing.
+    ///
+    /// -AJA- 2000/01/04: written, based on DDF_MainCacheFile
+    /// -AJA- FIXME: merge them both into a single utility routine.
+    ///       (BETTER: a single utility parsing module).
+    ///
+    /// In Rust, `std::fs::read` is this routine.
     fn read(path: &Path) -> Result<SourceText, RadScriptError> {
         match std::fs::read(path) {
             Ok(text) => Ok(SourceText { name: path.display().to_string(), text }),

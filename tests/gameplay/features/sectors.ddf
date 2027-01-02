@@ -1,0 +1,15 @@
+// Definitions which use features that the standard levels do not have.
+// Used by tests/gameplay.rs, together with script.rts.
+
+<SECTORS>
+
+
+// secret sectors
+[9]
+SECRET=TRUE;
+GRAVITY=4;
+FRICTION=0.95;
+VISCOSITY=0.1;
+PUSH_SPEED=2;
+PUSH_ZSPEED=1;
+PUSH_ANGLE=45;

@@ -70,7 +70,6 @@ line_t *linedef;
 sector_t *frontsector;
 sector_t *backsector;
 
-unsigned int root_node;
 
 
 int detail_level = 1;

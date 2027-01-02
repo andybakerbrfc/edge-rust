@@ -64,7 +64,7 @@ pub fn action(line: &str) -> RadScriptAction {
 /// Returns the parameters, which must be names.  There can be ten.
 pub fn words(parameters: &str) -> Vec<String> {
     match action(&format!("WAIT_UNTIL_DEAD {parameters}")) {
-        RadScriptAction::WaitUntilDead { monsters } => monsters,
+        RadScriptAction::WaitUntilDead { monsters, .. } => monsters,
         other => panic!("{other:?}"),
     }
 }

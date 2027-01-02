@@ -7,7 +7,7 @@ use crate::common::{name, service};
 
 fn text(service: &impl LumpService, lump: &str) -> String {
     let id = service.find(name(lump)).unwrap();
-    String::from_utf8(service.read(id).unwrap()).unwrap()
+    String::from_utf8(service.read(id).unwrap().to_vec()).unwrap()
 }
 
 #[test]
@@ -21,7 +21,7 @@ fn a_later_archive_replaces_lumps() {
     assert_eq!(text(&lumps, "C"), "c2");
     assert_eq!(lumps.find(name("D")), None);
     // the replaced one can still be read by its number
-    assert_eq!(lumps.read(LumpId(1)).unwrap(), b"b1");
+    assert_eq!(*lumps.read(LumpId(1)).unwrap(), *b"b1");
     assert_eq!(lumps.lumps()[3].archive, 1);
 }
 

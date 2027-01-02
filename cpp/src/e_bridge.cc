@@ -32,6 +32,7 @@
 
 #include <time.h>
 
+#include "ddf/switch.h"
 #include "epi/path.h"
 
 #include "am_map.h"
@@ -69,6 +70,7 @@
 #include "w_texture.h"
 #include "w_wad.h"
 #include "z_zone.h"
+#include "f_interm.h"
 
 // ---- Global variables ----
 
@@ -134,8 +136,8 @@ std::string save_dir;
 std::string shot_dir;
 
 extern cvar_c m_language;
-extern cvar_c g_aggression;
-extern cvar_c m_goobers;
+cvar_c g_aggression;
+cvar_c m_goobers;
 
 cvar_c ddf_strict;
 cvar_c ddf_lax;
@@ -283,6 +285,9 @@ static_assert(sizeof(bridge_level_t) == 48, "bridge_level_t in src/bridge.rs mus
 // defines a function which just calls an existing one
 #define BRIDGE(name, call)  void name(void) { Guard([] { call; }); }
 
+// the line types of EV_DoDonut
+linetype_c donut[2];
+
 extern "C" {
 
 void bridge_error(const char *message)
@@ -340,8 +345,6 @@ void bridge_set_directories(const char *home, const char *game, const char *ddf,
 		save_dir  = save;
 		shot_dir  = shot;
 		cfgfile   = config;
-
-		DDF_SetWhere(ddf_dir);
 
 		SV_ClearSlot("current");
 	});
@@ -503,9 +506,9 @@ void bridge_node_progress(int percent)
 	Guard([=] { E_NodeProgress(percent); });
 }
 
-void bridge_add_file(const char *name, int kind)
+void bridge_show_disk_icon(void)
 {
-	Guard([=] { W_AddRawFilename(name, kind); });
+	display_disk = true;
 }
 
 void bridge_set_iwad_base(const char *name)
@@ -530,12 +533,11 @@ void bridge_ddf_init(void)
 	Guard([]
 	{
 		I_Debugf("- Initialising DDF\n");
-		DDF_Init(EDGEVER);
+		DDF_Init();
 	});
 }
 
 BRIDGE(bridge_rad_init,             RAD_Init())
-BRIDGE(bridge_w_init_files,         W_InitMultipleFiles())
 BRIDGE(bridge_v_init_palette,       V_InitPalette())
 BRIDGE(bridge_hu_init,              HU_Init())
 BRIDGE(bridge_w_init_flats,         W_InitFlats())
@@ -543,8 +545,6 @@ BRIDGE(bridge_w_init_textures,      W_InitTextures())
 BRIDGE(bridge_con_start,            CON_Start())
 BRIDGE(bridge_verify_edge_wad,      SpecialWadVerify())
 BRIDGE(bridge_m_init_con_vars,      M_InitMiscConVars())
-BRIDGE(bridge_w_read_ddf,           W_ReadDDF())
-BRIDGE(bridge_ddf_clean_up,         DDF_CleanUp())
 BRIDGE(bridge_set_language,         SetLanguage())
 BRIDGE(bridge_show_notice,          ShowNotice())
 BRIDGE(bridge_sv_init,              SV_MainInit())
@@ -733,6 +733,274 @@ void bridge_set_next_command(const bridge_command_t *command)
 
 static_assert(MAXPLAYERS == 16, "MAXPLAYERS in src/bridge.rs must match");
 
+// ---- used by the play simulation ----
+
+int bridge_switch_count(void)
+{
+	return switchdefs.GetSize();
+}
+
+switchdef_c *bridge_switch(int index)
+{
+	return switchdefs[index];
+}
+
+bool bridge_sfx_looping(int index)
+{
+	return sfxdefs[index]->looping;
+}
+
+float bridge_image_height(const image_c *image)
+{
+	return IM_HEIGHT(image);
+}
+
+// G_ExitToHub has two versions
+void bridge_exit_to_hub(int map_number, int tag)
+{
+	G_ExitToHub(map_number, tag);
+}
+
+void bridge_exit_to_hub_name(const char *map_name, int tag)
+{
+	G_ExitToHub(map_name, tag);
+}
+
+// a trigger of a script with all fields 0
+rad_trigger_t *bridge_new_trigger(void)
+{
+	rad_trigger_t *trig = Z_New(rad_trigger_t, 1);
+
+	Z_Clear(trig, rad_trigger_t, 1);
+
+	return trig;
+}
+
+void bridge_delete_trigger(rad_trigger_t *trig)
+{
+	Z_Free(trig);
+}
+
+// an object with all fields 0
+mobj_t *bridge_new_mobj(void)
+{
+	mobj_t *mo = Z_New(mobj_t, 1);
+
+	Z_Clear(mo, mobj_t, 1);
+
+	return mo;
+}
+
+void bridge_delete_mobj(mobj_t *mo)
+{
+	delete mo->dlight.shader;
+
+	Z_Free(mo);
+}
+
+iteminque_t *bridge_new_iteminque(void)
+{
+	return Z_New(iteminque_t, 1);
+}
+
+void bridge_delete_iteminque(iteminque_t *item)
+{
+	Z_Free(item);
+}
+
+int bridge_thing_find_label(const mobjtype_c *info, const char *label)
+{
+	return DDF_StateFindLabel(info->state_grp, label, true /* quiet */);
+}
+
+// The same as bridge_weapon_state, for an object.
+int bridge_thing_state(const mobjtype_c *info, int stnum)
+{
+	SYS_ASSERT(! info->state_grp.empty());
+
+	if (stnum < info->state_grp.back().first)
+	{
+		state_t *st = &states[stnum];
+
+		if (st->label)
+		{
+			int new_state = bridge_thing_find_label(info, st->label);
+			if (new_state != S_NULL)
+				return new_state;
+		}
+	}
+
+	return stnum;
+}
+
+void bridge_add_total_kill(void)
+{
+	wi_stats.kills++;
+}
+
+void bridge_add_total_item(void)
+{
+	wi_stats.items++;
+}
+
+void bridge_add_total_secret(void)
+{
+	wi_stats.secret++;
+}
+
+// prepares the two line types of EV_DoDonut, the first time
+void bridge_setup_donut(void)
+{
+	static bool donut_setup = false;
+
+	if (donut_setup)
+		return;
+
+	donut[0].Default();
+	donut[0].count = 1;
+	donut[0].f.Default(movplanedef_c::DEFAULT_DonutFloor);
+	donut[0].f.tex.Set("-");
+
+	donut[1].Default();
+	donut[1].count = 1;
+	donut[1].f.Default(movplanedef_c::DEFAULT_DonutFloor);
+	donut[1].f.dest = -32000.0f;
+
+	donut_setup = true;
+}
+
+// The state which a weapon uses instead of this one.  If a weapon inherits states
+// from another one, it can have a newer state with the same label.
+int bridge_weapon_state(weapondef_c *info, int stnum)
+{
+	if (stnum < info->state_grp.back().first)
+	{
+		state_t *st = &states[stnum];
+
+		if (st->label)
+		{
+			statenum_t new_state = DDF_StateFindLabel(info->state_grp, st->label, true /* quiet */);
+			if (new_state != S_NULL)
+				return new_state;
+		}
+	}
+
+	return stnum;
+}
+
+bool bridge_weapon_sprites_exist(weapondef_c *info)
+{
+	return W_CheckSpritesExist(info->state_grp);
+}
+
+int bridge_zoom_fov(void)
+{
+	return r_zoomfov.d;
+}
+
+const mobjtype_c *bridge_mobjtype(const char *name)
+{
+	return mobjtypes.Lookup(name);
+}
+
+// A name of a thing in the parameter of an action, which finds it the first time.
+const mobjtype_c *bridge_mobj_strref(void *ref)
+{
+	return ((mobj_strref_c *) ref)->GetRef();
+}
+
+int bridge_aggression(void)
+{
+	return g_aggression.d;
+}
+
+const mobjtype_c *bridge_mobjtype_by_number(int number)
+{
+	return mobjtypes.Lookup(number);
+}
+
+linetype_c *bridge_linetype(int number)
+{
+	return linetypes.Lookup(number);
+}
+
+sectortype_c *bridge_sectortype(int number)
+{
+	return sectortypes.Lookup(number);
+}
+
+const char *bridge_currmap_lump(void)
+{
+	return currmap->lump.c_str();
+}
+
+int bridge_currmap_music(void)
+{
+	return currmap->music;
+}
+
+int bridge_currmap_autotag(void)
+{
+	return currmap->autotag;
+}
+
+int bridge_goobers(void)
+{
+	return m_goobers.d;
+}
+
+sfx_t *bridge_sfx(const char *name)
+{
+	return sfxdefs.GetEffect(name);
+}
+
+const colourmap_c *bridge_colourmap(const char *name)
+{
+	return colourmaps.Lookup(name);
+}
+
+int bridge_weapondef_count(void)
+{
+	return weapondefs.GetSize();
+}
+
+weapondef_c *bridge_weapondef(int index)
+{
+	return weapondefs[index];
+}
+
+// true if monsters can not stomp players on this level
+bool bridge_stomp_forced_off(void)
+{
+	return (currmap->force_off & MPF_Stomp) ? true : false;
+}
+
+// a player with all fields 0
+player_t *bridge_new_player(void)
+{
+	player_t *p = new player_t;
+
+	Z_Clear(p, player_t, 1);
+
+	return p;
+}
+
+void bridge_delete_player(player_t *p)
+{
+	delete p;
+}
+
+bool bridge_language_is_valid(const char *name)
+{
+	return language.IsValidRef(name);
+}
+
+// the text with this name, or NULL if there is none
+const char *bridge_language(const char *name)
+{
+	return language.IsValidRef(name) ? language[name] : NULL;
+}
+
 // ---- used when quitting ----
 
 BRIDGE(bridge_quit_net_game,  N_QuitNetGame())
@@ -748,6 +1016,43 @@ void bridge_sleep(int milliseconds)
 }
 
 } // extern "C"
+
+// Use these methods to set mobj entries.
+// NEVER EVER modify the entries directly.
+//
+// Rust has the same ones in src/play/p_mobj.rs.
+
+#define FUNCTION_BODY(field) \
+{ \
+	if (field) field->refcount--; \
+	field = ref; \
+	if (field) field->refcount++; \
+}
+
+void mobj_t::SetTarget(mobj_t *ref)  FUNCTION_BODY(target)
+void mobj_t::SetSource(mobj_t *ref)  FUNCTION_BODY(source)
+void mobj_t::SetTracer(mobj_t *ref)  FUNCTION_BODY(tracer)
+
+void mobj_t::SetSupportObj(mobj_t *ref)  FUNCTION_BODY(supportobj)
+void mobj_t::SetAboveMo(mobj_t *ref)     FUNCTION_BODY(above_mo)
+void mobj_t::SetBelowMo(mobj_t *ref)     FUNCTION_BODY(below_mo)
+
+#undef FUNCTION_BODY
+
+//
+// P_MobjSetRealSource
+//
+// -AJA- This is for missiles that spawn other missiles -- what we
+//       really want to know is who spawned the original missile
+//       (the "instigator" of all the mayhem :-).
+//
+void mobj_t::SetRealSource(mobj_t *ref)
+{
+	while (ref && ref->source && (ref->flags & MF_MISSILE))
+		ref = ref->source;
+
+	SetSource(ref);
+}
 
 //--- editor settings ---
 // vi:ts=4:sw=4:noexpandtab

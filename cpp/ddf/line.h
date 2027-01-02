@@ -686,7 +686,6 @@ public:
 	
 public:
 	void Default(void);
-	void CopyDetail(linetype_c &src);
 	
 	// Member vars....
 	int number;
@@ -862,7 +861,6 @@ public:
 	
 public:
 	void Default(void);
-	void CopyDetail(sectortype_c &src);
 
 	// Member vars....
 	int number;
@@ -948,8 +946,6 @@ public:
 extern linetype_container_c linetypes;		// -ACB- 2004/07/05 Implemented
 extern sectortype_container_c sectortypes;	// -ACB- 2004/07/05 Implemented
 
-bool DDF_ReadLines(void *data, int size);
-bool DDF_ReadSectors(void *data, int size);
 
 #endif // __DDF_LINE_H__
 

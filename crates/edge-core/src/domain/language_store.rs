@@ -53,6 +53,11 @@ impl LanguageStore {
         self.texts.contains_key(&reference.to_ascii_lowercase())
     }
 
+    /// The text with this name in this language, without looking at other languages.
+    pub fn own_text(&self, language: usize, reference: &str) -> Option<&str> {
+        self.texts.get(&reference.to_ascii_lowercase())?.get(&language).map(String::as_str)
+    }
+
     /// The text with this name.  If it is missing in this language, the first
     /// other one which has it is used, and otherwise the name itself
     /// (`language_c::operator[]`).

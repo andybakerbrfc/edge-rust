@@ -3,7 +3,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use crate::domain::{ArchiveEntry, LumpError, LumpName};
+use crate::domain::{ArchiveEntry, LumpData, LumpError, LumpName};
 use crate::port::InboundArchivePort;
 
 /// Other files are single lumps with the base filename
@@ -37,14 +37,14 @@ impl InboundArchivePort for SingleLumpAdapter {
         std::slice::from_ref(&self.entry)
     }
 
-    fn read(&self, index: usize) -> Result<Vec<u8>, LumpError> {
+    fn read(&self, index: usize) -> Result<LumpData, LumpError> {
         if index != 0 {
             return Err(LumpError::NoSuchLump);
         }
-        let mut data = vec![0; self.entry.size as usize];
-        let mut file = self.file.lock().expect("no other reader panicked");
-        file.seek(SeekFrom::Start(0))?;
-        file.read_exact(&mut data)?;
-        Ok(data)
+        LumpData::read_with(self.entry.size as usize, |data| {
+            let mut file = self.file.lock().expect("no other reader panicked");
+            file.seek(SeekFrom::Start(0))?;
+            Ok(file.read_exact(data)?)
+        })
     }
 }

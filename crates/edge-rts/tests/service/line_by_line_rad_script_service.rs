@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use edge_core::domain::RadScriptAction;
 use edge_parse::domain::{SourceText, Strictness};
 use edge_rts::domain::RadScriptDefineStore;
 use edge_rts::service::RadScriptService;
@@ -34,6 +35,20 @@ fn scripts_for_all_maps_are_added() {
 #[test]
 fn clear_all_removes_everything_before_it() {
     assert_eq!(load(vec![E1M1, ALL, "#CLEARALL"]), Vec::<String>::new());
+}
+
+#[test]
+fn each_wait_until_dead_has_its_own_tag() {
+    let first = "START_MAP A\nRADIUS_TRIGGER 0 0 1\nWAIT_UNTIL_DEAD IMP\nWAIT_UNTIL_DEAD IMP\n\
+                 END_RADIUS_TRIGGER\nEND_MAP\n";
+    // the scripts which this one replaces have used two tags
+    let second = "START_MAP A\nRADIUS_TRIGGER 0 0 1\nWAIT_UNTIL_DEAD IMP\n\
+                  END_RADIUS_TRIGGER\nEND_MAP\n";
+    let maps = service(vec![first, second], Strictness::Strict).load(&definitions()).unwrap();
+    let [map] = maps.as_slice() else { panic!("{maps:?}") };
+    let action = map.scripts[0].states[0].action.as_ref();
+    let monsters = vec!["IMP".to_owned()];
+    assert_eq!(action, Some(&RadScriptAction::WaitUntilDead { tag: 70002, monsters }));
 }
 
 #[test]

@@ -145,109 +145,118 @@ typedef struct slider_move_s
 }
 slider_move_t;
 
-typedef struct force_s
-{
-	bool is_point;
-	bool is_wind;
-
-	vec3_t point;
-
-	float radius;
-	float magnitude;
-
-	vec2_t mag;  // wind/current
-
-	sector_t *sector;  // the affected sector
-}
-force_t;
-
-// End-level timer (-TIMER option)
-extern bool levelTimer;
-extern int levelTimeCount;
-
 extern linetype_c donut[2];
 
+// Implemented in Rust: see src/play/p_spec.rs
+
 // at map load
-void P_SpawnSpecials1(void);
-void P_SpawnSpecials2(int autotag);
-
-// at map exit
-void P_StopAmbientSectorSfx(void);
-
-// every tic
-void P_UpdateSpecials(void);
+extern "C" void P_SpawnSpecials1(void);
+extern "C" void P_SpawnSpecials2(int autotag);
 
 // when needed
-bool P_UseSpecialLine(mobj_t * thing, line_t * line, int side,
+extern "C" bool P_UseSpecialLine(mobj_t * thing, line_t * line, int side,
     float open_bottom, float open_top);
-bool P_CrossSpecialLine(line_t *ld, int side, mobj_t * thing);
-void P_ShootSpecialLine(line_t *ld, int side, mobj_t * thing);
-void P_RemoteActivation(mobj_t * thing, int typenum, int tag, 
+extern "C" bool P_CrossSpecialLine(line_t *ld, int side, mobj_t * thing);
+extern "C" void P_ShootSpecialLine(line_t *ld, int side, mobj_t * thing);
+extern "C" void P_RemoteActivation(mobj_t * thing, int typenum, int tag,
     int side, trigger_e method);
-void P_PlayerInSpecialSector(struct player_s * pl, sector_t *sec);
-
-// Utilities...
-int P_TwoSided(int sector, int line);
-side_t *P_GetSide(int currentSector, int line, int side);
-sector_t *P_GetSector(int currentSector, int line, int side);
-sector_t *P_GetNextSector(const line_t * line, const sector_t * sec,
-                          bool ignore_selfref = false);
+extern "C" void P_PlayerInSpecialSector(struct player_s * pl, sector_t *sec);
 
 // Info Needs....
-float P_FindSurroundingHeight(const heightref_e ref, const sector_t *sec);
-float P_FindRaiseToTexture(sector_t * sec);  // -KM- 1998/09/01 New func, old inline
-sector_t *P_FindSectorFromTag(int tag);
-int P_FindMinSurroundingLight(sector_t * sector, int max);
+extern "C" sector_t *P_FindSectorFromTag(int tag);
+
+// for savegames
+extern "C" void P_ClearSpecialLines(void);
+extern "C" void P_ClearSpecialSectors(void);
 
 // start an action...
+
+// for savegames.  The functions with an index return NULL if there is no such
+// plane or slider
+extern "C" plane_move_t *P_NewActivePlane(void);
+extern "C" slider_move_t *P_NewActiveSlider(void);
+extern "C" int active_plane_count(void);
+extern "C" plane_move_t *active_plane_at(int index);
+extern "C" int active_slider_count(void);
+extern "C" slider_move_t *active_slider_at(int index);
+
+extern "C" void P_DestroyAllPlanes(void);
+extern "C" void P_DestroyAllSliders(void);
+
+extern "C" void P_AddSpecialLine(line_t *ld);
+extern "C" void P_AddSpecialSector(sector_t *sec);
+extern "C" void P_SectorChangeSpecial(sector_t *sec, int new_type);
+
+// Implemented in Rust: see src/play/p_plane.rs
+extern "C" bool EV_DoDonut(sector_t * s1, struct sfx_s * sfx[4]);
+extern "C" bool EV_ManualPlane(line_t * line, mobj_t * thing, const movplanedef_c * type);
+// bool EV_ManualElevator(line_t * line, mobj_t * thing, const elevatordef_c * type);
+
+extern "C" bool EV_DoPlane(sector_t * sec, const movplanedef_c * type, sector_t * model);
+extern "C" bool EV_DoSlider(line_t * door, line_t *act_line, mobj_t * thing,
+		         const linetype_c * special);
+extern "C" bool P_SectorIsLowering(sector_t *sec);
+
+extern "C" {
+
+//
+//  P_LIGHTS
+//
+// Implemented in Rust: see src/play/p_lights.rs
+
 bool EV_Lights(sector_t * sec, const lightdef_c * type);
-
-void P_RunActivePlanes(void);
-void P_RunActiveSliders(void);
-
-void P_AddActivePlane(plane_move_t *pmov);
-void P_AddActiveSlider(slider_move_t *smov);
-void P_DestroyAllPlanes(void);
-void P_DestroyAllSliders(void);
-
-void P_AddSpecialLine(line_t *ld);
-void P_AddSpecialSector(sector_t *sec);
-void P_SectorChangeSpecial(sector_t *sec, int new_type);
+void EV_LightTurnOn(int tag, int bright);
 
 void P_RunLights(void);
 light_t *P_NewLight(void);
 void P_DestroyAllLights(void);
-void P_RunSectorSFX(void);
-void P_DestroyAllSectorSFX(void);
 
-void EV_LightTurnOn(int tag, int bright);
-bool EV_DoDonut(sector_t * s1, struct sfx_s * sfx[4]);
-bool EV_Teleport(line_t * line, int tag, mobj_t *thing, const teleportdef_c *def);
-bool EV_ManualPlane(line_t * line, mobj_t * thing, const movplanedef_c * type);
-// bool EV_ManualElevator(line_t * line, mobj_t * thing, const elevatordef_c * type);
-
-bool EV_DoPlane(sector_t * sec, const movplanedef_c * type, sector_t * model);
-bool EV_DoSlider(line_t * door, line_t *act_line, mobj_t * thing,
-		         const linetype_c * special);
-bool P_SectorIsLowering(sector_t *sec);
-
-void P_RunForces(void);
-void P_DestroyAllForces(void);
-void P_AddPointForce(sector_t *sec, float length);
-void P_AddSectorForce(sector_t *sec, bool is_wind, float x_mag, float y_mag);
+// for savegames.  light_at() returns NULL if there is no such light
+int light_count(void);
+light_t *light_at(int index);
 
 void P_RunAmbientSFX(void);
 void P_AddAmbientSFX(sector_t *sec, struct sfx_s *sfx);
 void P_DestroyAllAmbientSFX(void);
 
 //
+//  P_FORCES
+//
+// Implemented in Rust: see src/play/p_forces.rs
+
+void P_RunForces(void);
+void P_DestroyAllForces(void);
+void P_AddPointForce(sector_t *sec, float length);
+void P_AddSectorForce(sector_t *sec, bool is_wind, float x_mag, float y_mag);
+
+} // extern "C"
+
+//
 //  P_SWITCH
 //
+// Implemented in Rust: see src/play/p_switch.rs
+
+extern "C" {
+
 void P_InitSwitchList(void);
 void P_ChangeSwitchTexture(line_t * line, bool useAgain, line_special_e specials, bool noSound);
 void P_ClearButtons(void);
 void P_UpdateButtons(void);
 bool P_ButtonIsPressed(line_t *ld);
+
+// for savegames.  button_at() returns NULL if there is no such button
+button_t *new_button(void);
+int button_count(void);
+button_t *button_at(int index);
+
+//
+//  P_TELEPT
+//
+// Implemented in Rust: see src/play/p_telept.rs
+
+bool EV_Teleport(line_t * line, int tag, mobj_t *thing, const teleportdef_c *def);
+
+} // extern "C"
 
 #endif // __P_SPEC__
 

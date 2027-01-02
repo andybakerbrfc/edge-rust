@@ -13,6 +13,11 @@ pub enum DefError {
     UnknownMarker(String),
     /// The file does not start with `<...>`.
     MissingMarker,
+    /// There are no definitions of a kind which the engine needs.
+    Missing(&'static str),
+    /// A definition names another one which does not exist.  `entry` is the name
+    /// with its brackets and its file.
+    Reference { message: String, entry: String },
 }
 
 impl fmt::Display for DefError {
@@ -22,6 +27,10 @@ impl fmt::Display for DefError {
             DefError::Syntax(problem) => write!(f, "{problem}"),
             DefError::UnknownMarker(marker) => write!(f, "Unknown marker <{marker}> in DDF file"),
             DefError::MissingMarker => write!(f, "Missing <..> marker in DDF file"),
+            DefError::Missing(message) => write!(f, "{message}"),
+            DefError::Reference { message, entry } => {
+                write!(f, "{message}\nError occurred in entry: {entry}")
+            }
         }
     }
 }

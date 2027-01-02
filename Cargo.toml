@@ -26,9 +26,15 @@ test = false
 doc = false
 
 [dependencies]
+edge-boom = { path = "crates/edge-boom" }
 edge-bsp-gen = { path = "crates/edge-bsp-gen" }
 edge-coal = { path = "crates/edge-coal" }
+edge-core = { path = "crates/edge-core" }
+edge-ddf = { path = "crates/edge-ddf" }
 edge-demo = { path = "crates/edge-demo" }
+edge-lump = { path = "crates/edge-lump" }
+edge-parse = { path = "crates/edge-parse" }
+edge-rts = { path = "crates/edge-rts" }
 log = "0.4.35"
 
 [build-dependencies]

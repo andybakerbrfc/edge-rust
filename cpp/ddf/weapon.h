@@ -59,7 +59,6 @@ public:
 	
 public:
 	void Default(void);
-	void CopyDetail(weapondef_c &src);
 
 	// Weapon's name, etc...
 	epi::strent_c name;
@@ -207,7 +206,6 @@ public:
 
 extern weapondef_container_c weapondefs;	// -ACB- 2004/07/14 Implemented
 
-bool DDF_ReadWeapons(void *data, int size);
 
 #endif // __DDF_WEAPON_H__
 

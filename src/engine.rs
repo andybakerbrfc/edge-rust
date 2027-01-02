@@ -17,6 +17,7 @@ use std::ops::ControlFlow;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use edge_ddf::domain::DefKind;
 use edge_demo::service::{DemoError, DemoService, DemoStatus};
 use log::{debug, info, warn};
 
@@ -25,11 +26,16 @@ use crate::bridge::*;
 use crate::c_text::{atoi, show, to_c};
 use crate::demo::{self, Playback};
 use crate::demo_options::DemoOptions;
-use crate::directories::{FS_Access, InitDirectories};
+use crate::def_export::export_definitions;
+use crate::directories::{Directories, FS_Access, InitDirectories};
 use crate::game_files::{AddCommandLineFiles, filekind_e, find_main_wads};
 use crate::logger;
 use crate::path;
+use crate::script_export::export_scripts;
 use crate::settings::{FirstAction, turbo_scale};
+use crate::w_ddf::W_ReadDDF;
+use crate::w_rts::W_ReadRTS;
+use crate::w_wad::{W_AddRawFilename, W_InitMultipleFiles, definition_sources, script_sources};
 
 /// Runs the game until the player quits.
 ///
@@ -167,7 +173,7 @@ fn E_Startup(mut args: Args) -> Started {
         (1, &add_command_line_files),
         (1, &|| CheckTurbo(&args)),
         (1, &|| bridge_rad_init()),
-        (4, &|| bridge_w_init_files()),
+        (4, &|| W_InitMultipleFiles(&dirs.cache_dir)),
         (1, &|| bridge_v_init_palette()),
         (2, &|| bridge_hu_init()),
         (3, &|| bridge_w_init_flats()),
@@ -175,8 +181,7 @@ fn E_Startup(mut args: Args) -> Started {
         (1, &|| bridge_con_start()),
         (1, &|| bridge_verify_edge_wad()),
         (1, &|| bridge_m_init_con_vars()),
-        (20, &|| bridge_w_read_ddf()),
-        (1, &|| bridge_ddf_clean_up()),
+        (21, &|| read_definitions(&args, &dirs)),
         (1, &|| bridge_set_language()),
         (1, &|| bridge_show_notice()),
         (1, &|| bridge_sv_init()),
@@ -227,6 +232,22 @@ fn IdentifyVersion(args: &Args, game_dir: &[u8], add_file: &dyn Fn(&[u8], fileki
         Some(file) => add_file(file, filekind_e::FLKIND_DWad),
         None => info!("No edgeds.wad found: the DDF files must come from elsewhere"),
     }
+}
+
+/// Reads DDF and RTS, and gives the definitions and scripts to the rest of the engine.
+/// Scripts name definitions, so DDF is first.
+fn read_definitions(args: &Args, dirs: &Directories) {
+    let external = args.M_GetParm("-ddf").map(|_| dirs.ddf_dir.as_slice());
+    let sources = definition_sources(external);
+    let progress = |number| bridge_local_progress(number as c_int, DefKind::ALL.len() as c_int);
+    let definitions = W_ReadDDF(&sources, ddf_strictness(), ddf_is_lax(), progress);
+    let definitions = definitions.unwrap_or_else(|error| I_Error(&format!("{error}\n")));
+    let exporter = export_definitions(&definitions);
+
+    let sources = script_sources(external);
+    let maps = W_ReadRTS(sources, &definitions, ddf_strictness());
+    let maps = maps.unwrap_or_else(|error| I_Error(&format!("{error}\n")));
+    export_scripts(&maps, exporter);
 }
 
 fn CheckTurbo(args: &Args) {

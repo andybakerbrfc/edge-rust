@@ -1,5 +1,5 @@
 use crate::domain::flag_set::flag_set;
-use crate::domain::{Angle, ClassSet, Damage, ThingType};
+use crate::domain::{Angle, ClassSet, Damage, StateId, ThingType};
 
 /// One way to attack, of monsters or weapons (`atkdef_c`).
 #[derive(Clone, Debug, PartialEq)]
@@ -31,6 +31,9 @@ pub struct Attack {
     pub class: ClassSet,
     /// object init state: `LABEL` or `LABEL:NUMBER`.  Empty for the first one
     pub spawned_state: String,
+    /// The state for `spawned_state`.  Only known after all definitions have been
+    /// read (`DDF_AttackCleanUp`).
+    pub initial_state: Option<StateId>,
     pub no_trace_chance: f32,
     pub keep_firing_chance: f32,
     /// the MOBJ that is integrated with this attack, or `None`
@@ -111,6 +114,7 @@ impl Attack {
             damage: Damage::new(),
             class: ClassSet::EMPTY,
             spawned_state: String::new(),
+            initial_state: None,
             no_trace_chance: 0.0,
             keep_firing_chance: 0.0,
             thing: None,

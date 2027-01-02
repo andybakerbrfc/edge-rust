@@ -387,7 +387,7 @@ public:
 
 };
 
-abstract_shader_c *MakeDLightShader(mobj_t *mo)
+extern "C" abstract_shader_c *MakeDLightShader(mobj_t *mo)
 {
 	return new dynlight_shader_c(mo);
 }
@@ -583,7 +583,7 @@ public:
 	}
 };
 
-abstract_shader_c *MakePlaneGlow(mobj_t *mo)
+extern "C" abstract_shader_c *MakePlaneGlow(mobj_t *mo)
 {
 	return new plane_glow_c(mo);
 }

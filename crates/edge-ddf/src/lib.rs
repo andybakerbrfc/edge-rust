@@ -10,8 +10,9 @@
 //!
 //! The grammar is described in `docs/edge-ddf-bnf.md`.
 //!
-//! The engine does not use this crate yet.  The C++ version is
-//! `DDF_MainReadFile` in `cpp/ddf/main.cc`.
+//! The engine uses it through `src/w_ddf.rs`, and `src/def_export.rs` copies the
+//! definitions for the C++ code.  The original was `DDF_MainReadFile` in
+//! `cpp/ddf/main.cc`.
 //!
 //! Copyright (C) 1999-2009 The EDGE Team.  GPL version 2 or later.
 

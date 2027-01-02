@@ -118,9 +118,9 @@ void G_DeferredEndGame(void);
 bool G_MapExists(const mapdef_c *map);
 
 // -KM- 1998/11/25 Added Time param
-void G_ExitLevel(int time);
-void G_SecretExitLevel(int time);
-void G_ExitToLevel(char *name, int time, bool skip_all);
+extern "C" void G_ExitLevel(int time);
+extern "C" void G_SecretExitLevel(int time);
+extern "C" void G_ExitToLevel(char *name, int time, bool skip_all);
 void G_ExitToHub(const char *map_name, int tag);
 void G_ExitToHub(int map_number, int tag);
 
@@ -128,7 +128,7 @@ void G_BigStuff(void);
 void G_Ticker(void);
 bool G_Responder(event_t * ev);
 
-bool G_CheckWhenAppear(when_appear_e appear);
+extern "C" bool G_CheckWhenAppear(when_appear_e appear);
 
 extern const mapdef_c* currmap;
 extern const mapdef_c* nextmap;

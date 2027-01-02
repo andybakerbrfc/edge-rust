@@ -5,7 +5,7 @@
 //! - [`adapter`]: implementations of the ports.  Only startup code uses them.
 //! - [`domain`]: the types used by all of these.
 //!
-//! The engine does not use this crate yet.  The C++ version is
+//! The C++ code uses it through `src/w_wad.rs` of the engine.  The original is
 //! `cpp/src/w_wad.cc`, which has this description:
 //!
 //! This file contains various levels of support for using sprites and

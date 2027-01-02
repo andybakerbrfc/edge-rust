@@ -1,13 +1,19 @@
 //! Sends the messages of the `log` macros to the console, `edge.log` and
 //! `debug.txt`, like the messages of the C++ code.
 
+use edge_ddf::domain::RepeatedWarning;
 use log::{Level, LevelFilter, Log, Metadata, Record};
 
 use crate::bridge::{I_Debugf, I_Printf};
+use crate::repeat_limit::{Repeat, RepeatLimit};
 
 /// The C++ code formats a message into buffers of fixed size without
 /// checking its length.  The smallest one is 1024 bytes, in `CON_Printf`.
 const MAX_PIECE: usize = 1000;
+
+/// For each of `RepeatedWarning::ALL`.
+static REPEATED: [RepeatLimit; RepeatedWarning::ALL.len()] =
+    [const { RepeatLimit::new() }; RepeatedWarning::ALL.len()];
 
 struct EdgeLogger;
 
@@ -24,7 +30,11 @@ impl Log for EdgeLogger {
     }
 
     fn log(&self, record: &Record) {
-        let message = record.args();
+        let message = match repeated(record.target()) {
+            Some((_, Repeat::Hide)) => return,
+            Some((warning, Repeat::Summarise)) => warning.summary.to_owned(),
+            Some((_, Repeat::Show)) | None => record.args().to_string(),
+        };
         let (print, text): (fn(&str), String) = match record.level() {
             Level::Error => (I_Printf, format!("ERROR: {message}\n")),
             // the console shows lines with this prefix in orange
@@ -37,6 +47,15 @@ impl Log for EdgeLogger {
 
     // the C++ code does this after every message
     fn flush(&self) {}
+}
+
+/// Is this a warning which may come too often?
+fn repeated(target: &str) -> Option<(RepeatedWarning, Repeat)> {
+    let all = RepeatedWarning::ALL.into_iter().zip(&REPEATED);
+    let (warning, limit) = all
+        .into_iter()
+        .find(|(warning, _)| warning.target == target)?;
+    Some((warning, limit.next()))
 }
 
 /// Splits text which is too long for the C++ code.

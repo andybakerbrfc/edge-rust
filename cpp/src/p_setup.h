@@ -37,9 +37,9 @@ extern epi::crc32_c mapthing_CRC;
 extern int mapthing_NUM;
 
 // Called by startup code.
-void P_Init(void);
+extern "C" void P_Init(void);
 
-void P_SetupLevel(void);
+extern "C" void P_SetupLevel(void);
 
 #endif /* __P_SETUP__ */
 

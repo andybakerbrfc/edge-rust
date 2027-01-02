@@ -2,7 +2,9 @@
 //! `-record-state`, and plays them again.
 //!
 //! Also plays the demos in tests/demos/, which were recorded by hand.  As
-//! soon as a tic differs, the gameplay has changed.
+//! soon as a tic differs, the gameplay has changed.  Their checksums were
+//! calculated again when the C++ code changed to standard floating point, with
+//! the same commands.
 //!
 //! As `tests/gameplay.rs`, these tests need the Doom WADs and OpenGL:
 //!
@@ -148,7 +150,8 @@ fn doom_e2m1_by_hand() {
     check("EDGE_TEST_DOOM", "E2M1");
 }
 
-/// The level ends at its exit.
+/// The demo ends before the exit of the level.  It was recorded with -ffast-math, and
+/// with standard floating point the same commands no longer reach the exit.
 #[test]
 #[ignore = "needs the Doom WADs and OpenGL"]
 fn doom_e2m8_by_hand() {

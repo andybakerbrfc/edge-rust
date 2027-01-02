@@ -1,5 +1,6 @@
 use std::cmp::Reverse;
 use std::collections::HashMap;
+use std::path::Path;
 
 use log::info;
 
@@ -7,7 +8,7 @@ use super::level_markers::{find_level_markers, has_internal_gl_nodes};
 use super::lump_service::LumpService;
 use super::open_lists::OpenLists;
 use crate::domain::{
-    ArchiveKind, LumpError, LumpId, LumpInfo, LumpKind, LumpList, LumpName, TextureLumps,
+    ArchiveKind, LumpData, LumpError, LumpId, LumpInfo, LumpKind, LumpList, LumpName, TextureLumps,
 };
 use crate::port::{InboundArchivePort, InboundGlNodesPort};
 
@@ -186,6 +187,14 @@ impl LumpService for IndexedLumpService {
         self.archives.len()
     }
 
+    fn archive_path(&self, archive: usize) -> &Path {
+        self.archives[archive].port.path()
+    }
+
+    fn archive_kind(&self, archive: usize) -> ArchiveKind {
+        self.archives[archive].kind
+    }
+
     fn list(&self, archive: usize, list: LumpList) -> &[LumpId] {
         &self.archives[archive].lists[list as usize]
     }
@@ -235,7 +244,7 @@ impl LumpService for IndexedLumpService {
             .find_map(|archive| archive.wadtex.palette)
     }
 
-    fn read(&self, id: LumpId) -> Result<Vec<u8>, LumpError> {
+    fn read(&self, id: LumpId) -> Result<LumpData, LumpError> {
         let info = self.lumps.get(id.0).ok_or(LumpError::NoSuchLump)?;
         let archive = &self.archives[info.archive];
         archive.port.read(id.0 - archive.first_lump)

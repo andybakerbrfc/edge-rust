@@ -1,6 +1,6 @@
 # Fast-math and Rust: examples from the play simulation
 
-EDGE is compiled with GCC's `-ffast-math`, and the recordings in `tests/gameplay/` depend on it. Rust has no such option.
+Until 1 January 2027, EDGE was compiled with GCC's `-ffast-math`, and the recordings in `tests/gameplay/` depended on it. Rust has no such option, so it was removed and the recordings were made again. *Present recordings* in this document are the old ones.
 This document shows what the option does to the simulation, and what the same code does in Rust. For the consequences, see [rust-migration.md](rust-migration.md#floating-point).
 
 ## In short

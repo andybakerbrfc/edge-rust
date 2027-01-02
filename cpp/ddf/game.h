@@ -175,7 +175,6 @@ public:
 
 public:
 	void Default(void);
-	void CopyDetail(gamedef_c &src);
 
 	// Member vars....
 	epi::strent_c name;
@@ -240,7 +239,6 @@ public:
 
 extern gamedef_container_c gamedefs;		// -ACB- 2004/06/21 Implemented
 
-bool DDF_ReadGames(void *data, int size);
 
 #endif // __DDF_GAME_H__
 

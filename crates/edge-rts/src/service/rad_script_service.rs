@@ -12,6 +12,8 @@ pub trait RadScriptService {
     /// files/lumps in the specified level.  Scripts for all levels (`ALL`) are
     /// only removed by `#CLEARALL`.
     ///
+    /// Each `WAIT_UNTIL_DEAD` gets its own tag.  [`RadScriptService::parse`] leaves it at 0.
+    ///
     /// The `definitions` are those of all DDF files.  Scripts use the names of sounds
     /// and weapons.
     fn load(&self, definitions: &Definitions) -> Result<Vec<RadScriptMap>, RadScriptError>;

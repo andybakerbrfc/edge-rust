@@ -46,7 +46,7 @@ typedef enum
 }
 sky_box_face_e;
 
-void R_ComputeSkyHeights(void);
+extern "C" void R_ComputeSkyHeights(void);
 
 void RGL_SetupSkyMatrices(void);
 void RGL_RevertSkyMatrices(void);
@@ -58,7 +58,7 @@ void RGL_DrawSkyOriginal(void);
 void RGL_DrawSkyPlane(subsector_t *sub, float h);
 void RGL_DrawSkyWall(seg_t *seg, float h1, float h2);
 
-int  RGL_UpdateSkyBoxTextures(void);
+extern "C" int  RGL_UpdateSkyBoxTextures(void);
 void RGL_PreCacheSky(void);
 
 

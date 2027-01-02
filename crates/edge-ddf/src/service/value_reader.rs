@@ -4,7 +4,7 @@ use edge_parse::domain::{
     leading_integer, read_colour, read_sound_name, read_when_appear, same_name, to_integer,
 };
 
-use crate::domain::{DefEntry, DefFile};
+use crate::domain::{DefEntry, DefFile, RepeatedWarning};
 
 const TICRATE: f32 = 35.0;
 
@@ -116,6 +116,10 @@ impl<'a> ValueReader<'a> {
     /// Warns about something which is no mistake.
     pub fn warn(&self, message: impl Into<String>) {
         self.strictness.warn(self.problem(message));
+    }
+
+    pub fn warn_repeated(&self, warning: &RepeatedWarning, message: impl Into<String>) {
+        self.strictness.warn_as(warning.target, self.problem(message));
     }
 
     /// Get numeric value directly from the file (`DDF_MainGetNumeric`).

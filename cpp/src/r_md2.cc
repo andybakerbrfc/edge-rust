@@ -44,7 +44,7 @@
 
 
 
-extern float P_ApproxDistance(float dx, float dy, float dz);
+extern "C" float P_ApproxDistance_3D(float dx, float dy, float dz);
 
 
 // #define DEBUG_MD2_LOAD  1
@@ -946,7 +946,7 @@ I_Debugf("Render model: bad frame %d\n", frame1);
 
 		if (! data.is_weapon && ! viewiszoomed)
 		{
-			float dist = P_ApproxDistance(mo->x - viewx, mo->y - viewy, mo->z - viewz);
+			float dist = P_ApproxDistance_3D(mo->x - viewx, mo->y - viewy, mo->z - viewz);
 
 			data.fuzz_mul = 70.0 / CLAMP(35, dist, 700);
 		}

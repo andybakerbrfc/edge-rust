@@ -66,31 +66,31 @@ extern divline_t trace;
 
 /* FUNCTIONS */
 
-void P_CreateThingBlockMap(void);
-void P_DestroyBlockMap(void);
+extern "C" void P_CreateThingBlockMap(void);
+extern "C" void P_DestroyBlockMap(void);
 
-void P_SetThingPosition(mobj_t * mo);
-void P_UnsetThingPosition(mobj_t * mo);
-void P_UnsetThingFinally(mobj_t * mo);
-void P_ChangeThingPosition(mobj_t * mo, float x, float y, float z);
-void P_FreeSectorTouchNodes(sector_t *sec);
+extern "C" void P_SetThingPosition(mobj_t * mo);
+extern "C" void P_UnsetThingPosition(mobj_t * mo);
+extern "C" void P_UnsetThingFinally(mobj_t * mo);
+extern "C" void P_ChangeThingPosition(mobj_t * mo, float x, float y, float z);
+extern "C" void P_FreeSectorTouchNodes(sector_t *sec);
 
-void P_GenerateBlockMap(int min_x, int min_y, int max_x, int max_y);
+extern "C" void P_GenerateBlockMap(int min_x, int min_y, int max_x, int max_y);
 
-bool P_BlockLinesIterator(float x1, float y1, float x2, float y2,
+extern "C" bool P_BlockLinesIterator(float x1, float y1, float x2, float y2,
 		                  bool (* func)(line_t *, void *),
 						  void *data = NULL);
 
-bool P_BlockThingsIterator(float x1, float y1, float x2, float y2,
+extern "C" bool P_BlockThingsIterator(float x1, float y1, float x2, float y2,
 		                   bool (* func)(mobj_t *, void *),
 						   void *data = NULL);
 
-void P_DynamicLightIterator(float x1, float y1, float z1,
+extern "C" void P_DynamicLightIterator(float x1, float y1, float z1,
 		                    float x2, float y2, float z2,
 		                    void (* func)(mobj_t *, void *),
 						    void *data = NULL);
 
-void P_SectorGlowIterator(sector_t *sec,
+extern "C" void P_SectorGlowIterator(sector_t *sec,
 		                  float x1, float y1, float z1,
 		                  float x2, float y2, float z2,
 		                  void (* func)(mobj_t *, void *),
@@ -98,7 +98,7 @@ void P_SectorGlowIterator(sector_t *sec,
 
 float P_InterceptVector(divline_t * v2, divline_t * v1);
 
-bool P_PathTraverse(float x1, float y1, float x2, float y2, int flags,
+extern "C" bool P_PathTraverse(float x1, float y1, float x2, float y2, int flags,
 		            bool (* func)(intercept_t *, void *),
 					void *data = NULL);
 

@@ -1,6 +1,6 @@
 # RTS grammar
 
-The syntax of RTS files, as `crates/edge-rts` reads them. It is the same as in `cpp/src/rad_pars.cc`.
+The syntax of RTS files, as `crates/edge-rts` reads them. It is the same as in the original `cpp/src/rad_pars.cc`, which is deleted now.
 
 DDF files have their own grammar, see [edge-ddf-bnf.md](edge-ddf-bnf.md).
 

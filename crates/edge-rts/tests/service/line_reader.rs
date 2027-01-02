@@ -9,7 +9,7 @@ use crate::common::{error, parse, trigger};
 fn a_backslash_joins_lines() {
     let states = trigger("WAIT_UNTIL_DEAD a \\\n  b\nWAIT \\\r\n 1T\nSLEEP").states;
     let monsters = vec!["a".to_owned(), "b".to_owned()];
-    assert_eq!(states[0].action, Some(RadScriptAction::WaitUntilDead { monsters }));
+    assert_eq!(states[0].action, Some(RadScriptAction::WaitUntilDead { tag: 0, monsters }));
     assert_eq!((&states[1].action, states[1].tics), (&Some(RadScriptAction::Sleep), 1));
 }
 

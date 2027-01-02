@@ -81,7 +81,6 @@ public:
 
 public:
 	void Default();
-	void CopyDetail(atkdef_c &src);
 
 	// Member vars
 	epi::strent_c name;
@@ -161,7 +160,6 @@ public:
 
 extern atkdef_container_c atkdefs;			// -ACB- 2004/06/09 Implemented
 
-bool DDF_ReadAtks(void *data, int size);
 
 #endif // __DDF_ATK_H__
 

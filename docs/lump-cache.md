@@ -1,14 +1,43 @@
 # Lump cache
 
-How the cache in `cpp/src/w_wad.cc` could move to `crates/edge-lump`. This is a plan: nothing here is written yet.
+How the cache in `cpp/src/w_wad.cc` moved to `crates/edge-lump`. **All steps are done**, see [Result](#result). The rest of this document is the plan as it was written before. It describes the old C++ code, and recommends alternative A, which was replaced later.
 It is part of [step 2 of the migration](rust-migration.md#step-2-wad-and-resources).
 
 ## Summary
 
-- **The cache is needed for sharing, not for speed.** Reading a lump takes about 1 µs. What matters is that data stays in place while C++ uses it.
-- **Recommendation:** keep a lump in memory only while somebody uses it. Rust releases it automatically.
+- **Lumps stay in memory up to a limit** of 16 MB. When it is reached, the lumps which were not read for the longest time are freed.
+- **Nothing is copied.** C++ and Rust use the same memory. It is read once from the file, directly into its final place.
+- **Users are counted.** `LumpData` is a counted reference, which Rust releases automatically. A lump in use is never freed.
 - **C++ keeps its functions.** `W_CacheLumpNum` and `W_DoneWithLump` stay, as a thin layer over the Rust code.
-- **The main risk is C++ code that uses a lump after releasing it.** Today this does no harm, because the C++ cache never frees anything. See [Risks](#risks).
+- **The main risk is C++ code that uses a lump after releasing it.** See [Risks](#risks).
+
+## Result
+
+Done on 1 January 2027, first with alternative A. On 2 January, the [decision](#decisions-needed) was changed to C: the original Doom also managed a large block of memory itself (`Z_Zone`), and avoided copies of data which is only read, such as lumps.
+
+| Plan | Result |
+|---|---|
+| `LumpData`, `SharingLumpService` | In `edge-lump`. The service is now `CachingLumpService`: it keeps the data itself (`Arc`) instead of a `Weak`, and frees the oldest unused lumps when a new one does not fit |
+| C interface | In `src/w_wad.rs`. `LumpsInUse` keeps a clone of each `LumpData` which C++ uses, and counts its users |
+| Alignment and the zero at the end | `LumpData` guarantees both, for Rust and C++. An `Arc<[u8]>` cannot, so it contains a slightly larger block and the position of the data in it |
+| `W_OpenLump` | Reads directly in the cache, and keeps the lump there until the file is closed (`lump_file_c`). `sub_file_c` is deleted |
+| `W_LoadLumpNum`, `W_ReadLumpAlloc` | Deleted. Their callers only read, so they use the cache too |
+| `W_ReadDDF` | In Rust, in `src/w_ddf.rs`. Only the order of RTS and COAL is still in `w_wad.cc` |
+| Console commands | `showfiles` and `showlumps` are in Rust. `showlumps` no longer shows the position in the file |
+
+The limit is `CACHE_LIMIT` in `src/w_wad.rs`. With 0, only lumps in use stay in memory, as in alternative A. **Use this to look for mistakes:** set it to 0, and play all levels with `MALLOC_PERTURB_=85`, so that the C library overwrites freed memory. On 2 January, this gave the same result in all 132 levels.
+
+Lumps in use can exceed the limit. This is corrected when the next lump is read.
+
+**Mistakes found in the C++ code:** besides `V_InitPalette`, the warning about a missing patch used a released lump ([bug 40](observed-bugs.md#40-the-warning-about-a-missing-patch-uses-released-memory)), and the repair of TNT MAP31 changed a shared one ([bug 39](observed-bugs.md#39-loading-tnt-map31-twice-changes-its-checksum)).
+
+**How it was checked:**
+
+- All 23 places were read.
+- AddressSanitizer is not installed here. Instead, a temporary build gave each lump its own pages of memory, and blocked them after the release. It ran on all levels of the four main WADs without a crash, except for [bug 38](observed-bugs.md#38-a-bot-without-a-weapon-can-crash-the-program). A mistake made on purpose was found at once.
+- The old and the new version give the same game state on all these levels, the same messages at startup, and the same pictures.
+
+**What is different:** a WAD which ends in the middle of its header or directory is refused. C++ continued with whatever was in memory.
 
 ## How it works in C++
 
@@ -155,6 +184,6 @@ Each step is a separate commit, and the gameplay tests must pass after each one.
 
 | | Question | Recommendation |
 |---|---|---|
-| 1 | Keep only lumps in use (A), everything (B), or up to a limit (C)? | A |
+| 1 | Keep only lumps in use (A), everything (B), or up to a limit (C)? | A. **Decided: C,** without unnecessary copies |
 | 2 | Make the C++ cache free lumps first (step 3)? | Yes. Otherwise mistakes in old code look like mistakes in the new code |
 | 3 | Replace `W_OpenLump` by a copy in memory? | Yes |

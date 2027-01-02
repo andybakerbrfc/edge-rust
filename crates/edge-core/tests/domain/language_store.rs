@@ -19,6 +19,8 @@ fn another_language_replaces_a_missing_text() {
     languages.set_text(french, "HELLO", "bonjour".to_owned());
     assert_eq!(languages.text(Some(french), "hello"), "bonjour");
     assert_eq!(languages.text(Some(french), "yes"), "yes");
+    assert_eq!(languages.own_text(french, "Hello"), Some("bonjour"));
+    assert_eq!(languages.own_text(french, "yes"), None);
     assert_eq!(languages.text(Some(french), "NoSuchText"), "NoSuchText");
     assert_eq!(languages.references(), ["hello", "yes"]);
     assert!(languages.has_text("HeLLo") && !languages.has_text("x"));

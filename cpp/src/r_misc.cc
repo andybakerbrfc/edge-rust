@@ -65,9 +65,6 @@ vec3_t viewright;
 angle_t normalfov, zoomedfov;
 bool viewiszoomed = false;
 
-// increment every time a check is made
-int validcount = 1;
-
 // just for profiling purposes
 int framecount;
 int linecount;
@@ -103,130 +100,6 @@ int telept_reverse = 0;
 int var_invul_fx;
 
 //
-// To get a global angle from cartesian coordinates,
-// the coordinates are flipped until they are in
-// the first octant of the coordinate system, then
-// the y (<=x) is scaled and divided by x to get a
-// tangent (slope) value which is looked up in the
-// tantoangle[] table.
-//
-angle_t R_PointToAngle(float x1, float y1, float x, float y)
-{
-	x -= x1;
-	y -= y1;
-
-	if ((x == 0) && (y == 0))
-		return 0;
-
-	if (x >= 0)
-	{
-		// x >=0
-		if (y >= 0)
-		{
-			// y>= 0
-
-			if (x > y)
-			{
-				// octant 0
-				return M_ATan(y / x);
-			}
-			else
-			{
-				// octant 1
-				return ANG90 - 1 - M_ATan(x / y);
-			}
-		}
-		else
-		{
-			// y<0
-			y = -y;
-
-			if (x > y)
-			{
-				// octant 8
-				// -ACB- 1999/09/27 Fixed MSVC Compiler warning
-				return 0 - M_ATan(y / x);
-			}
-			else
-			{
-				// octant 7
-				return ANG270 + M_ATan(x / y);
-			}
-		}
-	}
-	else
-	{
-		// x<0
-		x = -x;
-
-		if (y >= 0)
-		{
-			// y>= 0
-			if (x > y)
-			{
-				// octant 3
-				return ANG180 - 1 - M_ATan(y / x);
-			}
-			else
-			{
-				// octant 2
-				return ANG90 + M_ATan(x / y);
-			}
-		}
-		else
-		{
-			// y<0
-			y = -y;
-
-			if (x > y)
-			{
-				// octant 4
-				return ANG180 + M_ATan(y / x);
-			}
-			else
-			{
-				// octant 5
-				return ANG270 - 1 - M_ATan(x / y);
-			}
-		}
-	}
-}
-
-
-float R_PointToDist(float x1, float y1, float x2, float y2)
-{
-	angle_t angle;
-	float dx;
-	float dy;
-	float temp;
-	float dist;
-
-	dx = (float)fabs(x2 - x1);
-	dy = (float)fabs(y2 - y1);
-
-	if (dx == 0.0f)
-		return dy;
-	else if (dy == 0.0f)
-		return dx;
-
-	if (dy > dx)
-	{
-		temp = dx;
-		dx = dy;
-		dy = temp;
-	}
-
-	angle = M_ATan(dy / dx) + ANG90;
-
-	// use as cosine
-	dist = dx / M_Sin(angle);
-
-	return dist;
-}
-
-
-
-//
 // Called once at startup, to initialise some rendering stuff.
 //
 void R_Init(void)
@@ -241,66 +114,6 @@ void R_Init(void)
 	RGL_LoadLights();
 }
 
-
-subsector_t *R_PointInSubsector(float x, float y)
-{
-	node_t *node;
-	int side;
-	unsigned int nodenum;
-
-	nodenum = root_node;
-
-	while (!(nodenum & NF_V5_SUBSECTOR))
-	{
-		node = &nodes[nodenum];
-		side = P_PointOnDivlineSide(x, y, &node->div);
-		nodenum = node->children[side];
-	}
-
-	return &subsectors[nodenum & ~NF_V5_SUBSECTOR];
-}
-
-
-region_properties_t *R_PointGetProps(subsector_t *sub, float z)
-{
-	extrafloor_t *S, *L, *C;
-	float floor_h;
-
-	// traverse extrafloors upwards
-
-	floor_h = sub->sector->f_h;
-
-	S = sub->sector->bottom_ef;
-	L = sub->sector->bottom_liq;
-
-	while (S || L)
-	{
-		if (!L || (S && S->bottom_h < L->bottom_h))
-		{
-			C = S;  S = S->higher;
-		}
-		else
-		{
-			C = L;  L = L->higher;
-		}
-
-		SYS_ASSERT(C);
-
-		// ignore liquids in the middle of THICK solids, or below real
-		// floor or above real ceiling
-		//
-		if (C->bottom_h < floor_h || C->bottom_h > sub->sector->c_h)
-			continue;
-
-		if (z < C->top_h)
-			return C->p;
-
-		floor_h = C->top_h;
-	}
-
-	// extrafloors were exhausted, must be top area
-	return sub->sector->p;
-}
 
 void R_StartFading(int start, int range)
 {

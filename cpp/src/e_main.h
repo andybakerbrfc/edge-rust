@@ -38,7 +38,7 @@ void E_SystemStartup(void);
 
 // startup progress stuff
 
-void E_ProgressMessage(const char *message);
+extern "C" void E_ProgressMessage(const char *message);
 void E_LocalProgress(int step, int total);
 void E_GlobalProgress(int step, int size, int total);
 

@@ -345,15 +345,15 @@ void VM_LoadLumpOfCoal(int lump)
 {
 	const char *name = W_GetLumpName(lump);
 
-	int length;
-	byte *data = W_ReadLumpAlloc(lump, &length);
+	// it ends with a zero
+	const void *data = W_CacheLumpNum(lump);
 
 	I_Printf("Compiling %s lump\n", name);
 
-	if (! ui_vm->CompileFile((char *)data, name))
+	if (! ui_vm->CompileFile((const char *)data, name))
 		I_Error("Errors compiling %s lump.\n", name);
 
-	delete[] data;
+	W_DoneWithLump(data);
 }
 
 

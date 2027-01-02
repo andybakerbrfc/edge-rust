@@ -29,8 +29,8 @@
 #include "e_event.h"
 #include "e_ticcmd.h"
 
-void E_ClearInput(void);
-void E_BuildTiccmd(ticcmd_t * cmd);
+extern "C" void E_ClearInput(void);
+extern "C" void E_BuildTiccmd(ticcmd_t * cmd);
 void E_ReleaseAllKeys(void);
 void E_SetTurboScale(int scale);
 void E_UpdateKeyState(void);

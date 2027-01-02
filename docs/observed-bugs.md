@@ -2,15 +2,17 @@
 
 Bugs of the original C++ code which were noticed during the migration to Rust.
 
-They are **kept for now**, so that the Rust code can be compared with the C++ code. Where the Rust code already differs, the entry says so. They are reviewed after the migration. Add new entries at the end, with the same headings.
+The C++ files of the simulation (`cpp/src/p_*.cc`) which the entries mention are deleted now. They are in the history of the repository, and their Rust versions in `src/play/` have the same function names. The same applies to the parser for scripts, `cpp/src/rad_pars.cc`, which `crates/edge-rts` replaces, and to most of `rad_trig.cc` and `rad_act.cc`.
+
+The bugs are **kept for now**, so that the Rust code can be compared with the C++ code. Where the Rust code already differs, the entry says so. They are reviewed after the migration. Add new entries at the end, with the same headings.
 
 | | Bug | Affects | Status |
 |---|---|---|---|
 | 1 | [`PNAMES` of the main WAD is not used](#1-pnames-of-the-main-wad-is-not-used) | Wall textures of some add-on WADs | Kept, for review |
 | 2 | [Long messages overflow a buffer](#2-long-messages-overflow-a-buffer) | Console messages over 1,023 bytes | Kept in C++, avoided in Rust |
-| 3 | [Lump names with nine letters are accepted](#3-lump-names-with-nine-letters-are-accepted) | Mistakes in DDF files | Kept in C++, not in `edge-lump` |
-| 4 | [`PLAYPAL` is loaded twice](#4-playpal-is-loaded-twice) | Nothing yet, but the lump is never released | Kept, fix planned with the lump cache |
-| 5 | [The order of lumps with the same name is not defined](#5-the-order-of-lumps-with-the-same-name-is-not-defined) | WADs with duplicate lumps | Kept in C++, decided for `edge-lump` |
+| 3 | [Lump names with nine letters are accepted](#3-lump-names-with-nine-letters-are-accepted) | Mistakes in DDF files | Kept, without writing behind the buffer |
+| 4 | [`PLAYPAL` is loaded twice](#4-playpal-is-loaded-twice) | Nothing, but the lump was never released | Fixed |
+| 5 | [The order of lumps with the same name is not defined](#5-the-order-of-lumps-with-the-same-name-is-not-defined) | WADs with duplicate lumps | Fixed: the last one is used |
 | 6 | [`#VERSION` in DDF files is calculated wrongly](#6-version-in-ddf-files-is-calculated-wrongly) | DDF files with some version numbers | Kept |
 | 7 | [A backslash makes a DDF `#DEFINE` swallow the rest of the file](#7-a-backslash-makes-a-ddf-define-swallow-the-rest-of-the-file) | DDF files with such a `#DEFINE` | Kept |
 | 8 | [An RTS `#DEFINE` cannot be changed or forgotten](#8-an-rts-define-cannot-be-changed-or-forgotten) | Add-ons with several RTS scripts | Kept |
@@ -20,21 +22,21 @@ They are **kept for now**, so that the Rust code can be compared with the C++ co
 | 12 | [Sounds with long names are mixed up](#12-sounds-with-long-names-are-mixed-up) | Add-ons with such sounds | Kept |
 | 13 | [Levels cannot be extended or used as a template](#13-levels-cannot-be-extended-or-used-as-a-template) | Add-ons with such levels | Kept |
 | 14 | [Things share the benefits of their template](#14-things-share-the-benefits-of-their-template) | DDF files with templates and benefits | Kept |
-| 15 | [A pickup message after a template destroys the message of the template](#15-a-pickup-message-after-a-template-destroys-the-message-of-the-template) | DDF files with such things | Kept in C++, not in Rust |
-| 16 | [An unknown reference point reads past the end of a table](#16-an-unknown-reference-point-reads-past-the-end-of-a-table) | Mistakes in `SECTORS.DDF` and `LINES.DDF` | Kept in C++, not in Rust |
+| 15 | [A pickup message after a template destroys the message of the template](#15-a-pickup-message-after-a-template-destroys-the-message-of-the-template) | DDF files with such things | Not in Rust |
+| 16 | [An unknown reference point reads past the end of a table](#16-an-unknown-reference-point-reads-past-the-end-of-a-table) | Mistakes in `SECTORS.DDF` and `LINES.DDF` | Not in Rust |
 | 17 | [The pickup effect of a powerup belongs to another powerup](#17-the-pickup-effect-of-a-powerup-belongs-to-another-powerup) | Nothing yet, the effect is not implemented | Kept |
-| 18 | [Berserk in an RTS script changes a thing](#18-berserk-in-an-rts-script-changes-a-thing) | RTS scripts with `POWERUP_BERSERK` | Kept in C++, not in Rust |
-| 19 | [A level with an unknown episode gives no warning](#19-a-level-with-an-unknown-episode-gives-no-warning) | Mistakes in `LEVELS.DDF` | Kept in C++, not ported yet |
-| 20 | [More languages than texts end the program](#20-more-languages-than-texts-end-the-program) | Very small `LANGUAGE.LDF` files | Kept in C++, not in Rust |
-| 21 | [The message for a bad `PATH_EVENT` reads a missing parameter](#21-the-message-for-a-bad-path_event-reads-a-missing-parameter) | Mistakes in RTS scripts | Kept in C++, not in Rust |
-| 22 | [A respawned monster fades away again](#22-a-respawned-monster-fades-away-again) | Monsters which fade when they die | Kept, not ported yet |
+| 18 | [Berserk in an RTS script changes a thing](#18-berserk-in-an-rts-script-changes-a-thing) | RTS scripts with `POWERUP_BERSERK` | Not in Rust |
+| 19 | [A level with an unknown episode gives no warning](#19-a-level-with-an-unknown-episode-gives-no-warning) | Mistakes in `LEVELS.DDF` | Fixed, review later |
+| 20 | [More languages than texts end the program](#20-more-languages-than-texts-end-the-program) | Very small `LANGUAGE.LDF` files | Not in Rust |
+| 21 | [The message for a bad `PATH_EVENT` reads a missing parameter](#21-the-message-for-a-bad-path_event-reads-a-missing-parameter) | Mistakes in RTS scripts | Not in Rust |
+| 22 | [A respawned monster fades away again](#22-a-respawned-monster-fades-away-again) | Monsters which fade when they die | Kept |
 | 23 | [A muzzle flash stops the movement of a weapon model](#23-a-muzzle-flash-stops-the-movement-of-a-weapon-model) | Add-ons with 3D models for weapons | Kept |
 | 24 | [An extrafloor can be put inside the highest one](#24-an-extrafloor-can-be-put-inside-the-highest-one) | Mistakes in levels | Kept |
-| 25 | [The key of an upgraded weapon stays lit](#25-the-key-of-an-upgraded-weapon-stays-lit) | Add-ons with weapon upgrades | Kept, not ported yet |
+| 25 | [The key of an upgraded weapon stays lit](#25-the-key-of-an-upgraded-weapon-stays-lit) | Add-ons with weapon upgrades | Kept |
 | 26 | [`ZOOM_FOV` of a weapon has the wrong unit](#26-zoom_fov-of-a-weapon-has-the-wrong-unit) | Add-ons with such weapons | Kept |
-| 27 | [A ceiling can move into an extrafloor](#27-a-ceiling-can-move-into-an-extrafloor) | Levels with both | Kept, not ported yet |
+| 27 | [A ceiling can move into an extrafloor](#27-a-ceiling-can-move-into-an-extrafloor) | Levels with both | Kept |
 | 28 | [A mark on the automap can be invisible](#28-a-mark-on-the-automap-can-be-invisible) | Marks at one place | Kept |
-| 29 | [The option for more blood can break the playback of a game](#29-the-option-for-more-blood-can-break-the-playback-of-a-game) | Demos and network games with this option | Kept, not ported yet |
+| 29 | [The option for more blood can break the playback of a game](#29-the-option-for-more-blood-can-break-the-playback-of-a-game) | Demos and network games with this option | Kept |
 | 30 | [A level which is in a WAD twice is built twice](#30-a-level-which-is-in-a-wad-twice-is-built-twice) | WADs with such levels | Kept |
 | 31 | [The vector `'0 0 0'` in a COAL script can have another value](#31-the-vector-0-0-0-in-a-coal-script-can-have-another-value) | `math.normalize`, and add-ons with own scripts | Kept |
 | 32 | [A text in a COAL script can be mistaken for a symbol](#32-a-text-in-a-coal-script-can-be-mistaken-for-a-symbol) | COAL scripts with texts such as `")"` | Kept |
@@ -43,6 +45,21 @@ They are **kept for now**, so that the Rust code can be compared with the C++ co
 | 35 | [COAL accepts calls without parameters](#35-coal-accepts-calls-without-parameters) | Mistakes in COAL scripts | Kept |
 | 36 | [Mistakes in COAL scripts can crash the program](#36-mistakes-in-coal-scripts-can-crash-the-program) | Mistakes in COAL scripts | Not in Rust |
 | 37 | [Closing the window can crash the program](#37-closing-the-window-can-crash-the-program) | Closing the window with sound on | Fixed, review the exit sound |
+| 38 | [A bot without a weapon can crash the program](#38-a-bot-without-a-weapon-can-crash-the-program) | Games with bots, seen on TNT MAP30 | Kept. TNT MAP30 is ignored for the moment |
+| 39 | [Loading TNT MAP31 twice changes its checksum](#39-loading-tnt-map31-twice-changes-its-checksum) | Savegames on this level | Fixed for now. To be replaced by a script after the migration. TNT MAP31 is not tested until then |
+| 40 | [The warning about a missing patch uses released memory](#40-the-warning-about-a-missing-patch-uses-released-memory) | Add-ons with such textures | Fixed, accepted |
+| 41 | [A donut without a neighbour crashes the program](#41-a-donut-without-a-neighbour-crashes-the-program) | Mistakes in levels and scripts | Kept |
+| 42 | [Two glowing things in a sector can stop the game](#42-two-glowing-things-in-a-sector-can-stop-the-game) | Levels with two things that make a floor, ceiling or wall glow | Kept |
+| 43 | [Bots never follow a player](#43-bots-never-follow-a-player) | Cooperative games with bots | Kept |
+| 44 | [A bot reads in front of its ammunition](#44-a-bot-reads-in-front-of-its-ammunition) | Bots which change their weapon | Kept |
+| 45 | [Monsters without a direction read behind a table](#45-monsters-without-a-direction-read-behind-a-table) | Monsters without a target, such as those which wander | Fixed |
+| 46 | [The seventh shot of a spreader reads behind a table](#46-the-seventh-shot-of-a-spreader-reads-behind-a-table) | DDF files with a `SPREADER` attack without `RESET_SPREADER` | Kept, for review |
+| 47 | [Infighting searches at a wrong place](#47-infighting-searches-at-a-wrong-place) | The option `-infight` | Kept |
+| 48 | [`MLOOK_TURN` does not turn](#48-mlook_turn-does-not-turn) | DDF files with this action | Kept |
+| 49 | [Missiles check their own invulnerability](#49-missiles-check-their-own-invulnerability) | Things which are invulnerable, and missiles with this flag | Kept |
+| 50 | [Lines of Hexen levels have the wrong type](#50-lines-of-hexen-levels-have-the-wrong-type) | Levels in the format of Hexen | Kept |
+| 51 | [A missile without an attack can crash the program](#51-a-missile-without-an-attack-can-crash-the-program) | DDF files with a weakness and missiles made by `SPAWN` | Kept |
+| 52 | [A closed pipe can stop the program from ending](#52-a-closed-pipe-can-stop-the-program-from-ending) | Messages sent to another program, such as `head` | Kept |
 
 ## 1. `PNAMES` of the main WAD is not used
 
@@ -133,7 +150,7 @@ buf[i] = 0;         // buf[9] for a name with nine letters
 
 Such names can come from DDF files: `DDF_MainGetLumpName` gives only a warning for nine letters, and an error for more.
 
-**In Rust.** `LumpName::new` in `crates/edge-lump` refuses names over eight letters. A DDF file with a nine-letter name which works today will no longer find its lump.
+**In Rust.** `LumpName::new` in `crates/edge-lump` refuses names over eight letters. `src/w_wad.rs`, which C++ uses, still ignores the ninth one, so that such DDF files keep working. Nothing is written behind a buffer.
 
 **Possible fix.** Compare with `i >= 8`. To keep such DDF files working, cut the name to eight letters where the DDF file is read.
 
@@ -157,9 +174,7 @@ W_DoneWithLump(pal);
 
 The first call is not completely useless: it ends the program if there is no `PLAYPAL`. The check for `pal_lump == -1` does the same.
 
-**In Rust.** Not ported yet. With the planned automatic release, the mistake is not possible.
-
-**Possible fix.** Remove the first call. This is step 1 in [lump-cache.md](lump-cache.md#steps).
+**Fixed** on 2027-01-01: the first call is removed.
 
 ## 5. The order of lumps with the same name is not defined
 
@@ -171,7 +186,7 @@ In the main WADs of Doom, Doom II, TNT and Plutonia and in the Master Levels, su
 
 **In Rust.** `edge-lump` always uses the last one in the WAD. This was decided on 2026-12-31. For sprites, the last one is listed first, because `InstallSpriteLump` uses the first one it gets. A level which appears twice is different: the first one counts, as in C++.
 
-**Possible fix.** Add the lump number as the last criterion in both sorts. This is not needed if `edge-lump` replaces the C++ code.
+The engine uses `edge-lump` since 2027-01-01, so the C++ code no longer exists.
 
 ## 6. `#VERSION` in DDF files is calculated wrongly
 
@@ -414,7 +429,7 @@ m->episode = gamedefs.Lookup(m->episode_name.c_str());
 if (! m->episode_name)      // should be m->episode
 ```
 
-**In Rust.** Levels contain the name of their episode. Checking it is not ported yet.
+**In Rust.** Levels contain the name of their episode. `CheckingDefCompletionService` in `edge-ddf` shows the warning.
 
 **Possible fix.** Check `m->episode`.
 
@@ -450,7 +465,7 @@ This was found by reading the code, not by playing.
 
 **Cause.** `ResurrectRespawn` in `cpp/src/p_mobj.cc` sets the current visibility, but not the one it approaches in each tic (`vis_target`). `P_BringCorpseToLife` in `cpp/src/p_action.cc`, which the Arch-vile uses, does the opposite, which is correct: the monster appears slowly.
 
-**In Rust.** Not ported yet.
+**In Rust.** `src/play/p_mobj.rs` and `src/play/p_action.rs` do the same.
 
 **Possible fix.** Also set `vis_target`.
 
@@ -476,7 +491,7 @@ This and the following bugs were found by reading the code, not by playing.
 for (ef=sec->bottom_ef; ef && ef->higher; ef=ef->higher)    // should be only "ef"
 ```
 
-**In Rust.** `SectorStore::extra_floor_fits` in `crates/edge-playsim` does the same.
+**In Rust.** `src/play/p_maputl.rs`, which the engine uses, and `SectorStore::extra_floor_fits` in `crates/edge-playsim` do the same.
 
 **Possible fix.** Check all of them. Levels which work today could then end with an error, so a warning may be better.
 
@@ -486,7 +501,7 @@ for (ef=sec->bottom_ef; ef && ef->higher; ef=ef->higher)    // should be only "e
 
 **Cause.** `P_AddWeapon` in `cpp/src/p_user.cc` calls `P_UpdateAvailWeapons` before it takes the old weapon away.
 
-**In Rust.** `P_AddWeapon` is not ported yet. `Player` keeps the lit keys as a separate value, so that it can do the same.
+**In Rust.** `src/play/p_user.rs` does the same. `Player` in `crates/edge-playsim` keeps the lit keys as a separate value, so that it can do the same.
 
 **Possible fix.** Call `P_UpdateAvailWeapons` at the end.
 
@@ -510,7 +525,7 @@ for (ef=sec->bottom_ef; ef && ef->higher; ef=ef->higher)    // should be only "e
 (sec->c_h - dh < sec->top_ef->top_h)    // should be c_h + dh
 ```
 
-**In Rust.** Not ported yet.
+**In Rust.** `src/play/p_map.rs` does the same.
 
 **Possible fix.** Use `+`. Levels may depend on the current behaviour.
 
@@ -532,7 +547,7 @@ for (ef=sec->bottom_ef; ef && ef->higher; ef=ef->higher)    // should be only "e
 
 With the option off there is always one drop, and this cannot happen.
 
-**In Rust.** Not ported yet.
+**In Rust.** `src/play/p_mobj.rs` does the same.
 
 **Possible fix.** Choose the number of drops with `P_Random`. This changes the course of games with this option.
 
@@ -632,3 +647,163 @@ If x is zero, these bytes are zero too. If it is not, no vector is ever found to
 - **Closing the window** does not start an exit sound, also not in the original. Sounds of the game which are still playing now stop at once. Before, they stopped when the program ended, a moment later.
 
 Nobody has listened to this yet: the tests have no sound output. If it must change, calling `E_EngineShutdown` at the end of `E_Main` gives the sounds the same 1.5 seconds.
+
+## 38. A bot without a weapon can crash the program
+
+**What happens.** A bot which has no weapon in its hands can crash the program. With `-bots 3 -skill 4 -seed 12345`, this happens on TNT MAP30 after 579 tics, in every version since the first one with a recorder. Scripts which change the weapons of players make it more likely: with a test script, it happened on five more levels.
+
+**Cause.** `BOT_MeleeWeapon` in `cpp/src/p_bot.cc` uses `ready_wp` as an index, but this is -1 (`WPSEL_None`) when no weapon is up. It then reads the memory in front of `weapons`:
+
+```cpp
+return bot->pl->weapons[wp_num].info->ammo[0] == AM_NoAmmo;
+```
+
+`BOT_Confidence` uses `ready_wp` in the same way.
+
+**In Rust.** `src/play/p_bot.rs` also reads in front of `weapons` and crashes in the same tic.
+
+**Possible fix.** A bot without a weapon counts as having a melee weapon. This changes nothing in games which do not crash, unless the memory in front of `weapons` happens to look like a weapon.
+
+## 39. Loading TNT MAP31 twice changes its checksum
+
+**What happens.** The level data of TNT MAP31 has another checksum (`mapthing_CRC`) when it is loaded for the second time. A savegame made after the first loading is refused after the second one, and the program ends with "Level data does not match". This was found by reading the code, and not tried with a savegame.
+
+**Cause.** `CheckEvilutionBug` in `cpp/src/p_setup.cc` repairs a mistake in this level, a yellow key which is missing in single player. It changed the data in the lump cache, which kept the changed data. The checksum is calculated before the repair, so the next one contained it.
+
+**Fixed for now** on 2027-01-01: `LoadThings` changes its own copy. This stays until the fix below.
+
+**Planned fix, after the migration:** a script which runs when the level is loaded makes the key appear, instead of code for a single level in the engine. `CheckEvilutionBug` can then be deleted, and the data of the level is never changed. The script must only apply to TNT, because Doom II and Plutonia also have a MAP31, and only in single player, where the key is missing. The key is a thing of type 6 at (-2727, -1976).
+
+**Tests:** until then, TNT MAP31 is left out of the comparison of all levels (`EXCLUDED` in `tools/compare/compare.py`).
+
+## 40. The warning about a missing patch uses released memory
+
+**What happens.** If a patch of a wall texture is missing, the warning shows the name of the patch. The name came from a lump which was already released. This did no harm, because the C++ cache never freed anything.
+
+**Cause.** `InstallTextureLumps` in `cpp/src/w_texture.cc` released `PNAMES` too early.
+
+**Fixed** on 2027-01-01: it is released at the end. This fix is accepted.
+
+## 41. A donut without a neighbour crashes the program
+
+**What happens.** The line type *donut* needs a sector inside another one. If the sector has no neighbour at its first line, the program crashes.
+
+**Cause.** `EV_DoDonut` in `cpp/src/p_plane.cc` does not check the result of `P_GetNextSector`, which can be `NULL`.
+
+**In Rust.** `src/play/p_plane.rs` also crashes.
+
+**Possible fix.** Do nothing in this case, as for a sector which is moving already.
+
+## 42. Two glowing things in a sector can stop the game
+
+This and the following bugs were found while the code was translated, not by playing.
+
+**What happens.** If two things in the same sector have a `GLOW_TYPE`, the program can end with a failed assertion when one of them moves or is removed.
+
+**Cause.** `P_SetThingPosition` in `cpp/src/p_blockmap.cc` puts a thing at the start of the list `glow_things`, but does not tell the next one that it has a new neighbour (`dlprev`). `P_UnsetThingPosition` checks this.
+
+**In Rust.** `src/play/p_blockmap.rs` does the same.
+
+**Possible fix.** Set `dlprev` of the next thing, as the other lists do.
+
+## 43. Bots never follow a player
+
+**What happens.** In a cooperative game, a bot should look for a player to support. It finds the player, but then does not follow.
+
+**Cause.** `BOT_LookForEnemies` in `cpp/src/p_bot.cc` takes `them->supportobj` instead of `them`. A player usually supports nobody, so the bot gets nobody too.
+
+**In Rust.** `src/play/p_bot.rs` does the same.
+
+**Possible fix.** Use `them`. Games with bots then take another course.
+
+## 44. A bot reads in front of its ammunition
+
+**What happens.** Nothing that was noticed. The bot can be too confident or too careful for a moment.
+
+**Cause.** `BOT_Confidence` in `cpp/src/p_bot.cc` uses the kind of ammunition as an index. This is -1 for a weapon which needs none, while the bot changes from it to another one.
+
+**In Rust.** `src/play/p_bot.rs` reads the same place.
+
+**Possible fix.** Leave out the check for weapons without ammunition.
+
+## 45. Monsters without a direction read behind a table
+
+**What happens.** A monster which does not move, and has no target and nobody to support, tries to walk to the north first. It should choose any direction.
+
+**Cause.** `P_NewChaseDir` and `P_MapFindCorpse` use the direction as an index in `xspeed`, `yspeed` and `opposite`. These have 8 or 9 entries, but the direction can be up to 12. What is behind them depends on how the program was built.
+
+**Fixed** on 2027-01-02: `direction_speed` in `src/play/p_enemy.rs` gives no speed for these directions, so the monster chooses one at random.
+
+**Effect of the fix.** The game is the same in the demos and on 131 levels of the four games. It changes when a monster without a target cannot move at all, for example in a crowd. The test `directions` has this. It was recorded with the C++ version, with the same fix.
+
+## 46. The seventh shot of a spreader reads behind a table
+
+**What happens.** The attack style of the Mancubus has six shots. If a thing uses it more often without the action `RESET_SPREADER`, the seventh shot has an angle which depends on how the program was built. After this, it starts again with the first one. The Mancubus always resets it in time.
+
+**Cause.** `LaunchOrderedSpread` in `cpp/src/p_action.cc` checks for `count > 12`, but 12 is already too much.
+
+**In Rust.** `src/play/p_action.rs` has a seventh entry with the values which the C++ release build finds there: the thing itself turns by about -0.1 degrees (-1358601). In the C++ release build, they are constants of the program, so they are the same in every game. Another compiler can give others. The result was compared with the original program, and the test `directions` has this too.
+
+**To be reviewed** after the migration.
+
+**Possible fix.** Start again after the sixth shot. This changes the order of shots.
+
+## 47. Infighting searches at a wrong place
+
+**What happens.** With this option, a monster looks for another one near it. On most levels, it looks in a completely different area, and so finds fewer.
+
+**Cause.** `CreateAggression` in `cpp/src/p_action.cc` uses `BLOCKMAP_GET_X` for the y coordinate too. This is only right if the lower left corner of the level has the same x and y.
+
+**In Rust.** `src/play/p_action.rs` does the same.
+
+**Possible fix.** Use `BLOCKMAP_GET_Y`.
+
+## 48. `MLOOK_TURN` does not turn
+
+**What happens.** `MLOOK_TURN` should change the vertical angle by a value, as `TURN` does for the horizontal one. It sets the angle instead, as `MLOOK_FACE` does.
+
+**Cause.** `P_ActMlookTurn` in `cpp/src/p_action.cc` has `=` instead of `+=`.
+
+**In Rust.** `src/play/p_action.rs` does the same.
+
+**Possible fix.** Use `+=`. DDF files may depend on the current behaviour.
+
+## 49. Missiles check their own invulnerability
+
+**What happens.** A missile hits an invulnerable thing as if it could hurt it. There is no damage, because `P_DamageMobj` checks it again. A missile which is invulnerable itself never hurts anything.
+
+**Cause.** `P_MissileContact` in `cpp/src/p_action.cc` checks `object` (the missile) instead of `target`. `P_BulletContact` is right.
+
+**In Rust.** `src/play/p_action.rs` does the same.
+
+**Possible fix.** Check `target`.
+
+## 50. Lines of Hexen levels have the wrong type
+
+**What happens.** Lines of such levels do something else than they should, or nothing.
+
+**Cause.** `LoadHexenLineDefs` in `cpp/src/p_setup.cc` uses the first argument of a line (`args[0]`) instead of its type (`special`).
+
+**In Rust.** `src/play/p_setup.rs` does the same.
+
+**Possible fix.** Use the type. EDGE has no definitions for the lines of Hexen, so this alone does not make these levels work.
+
+## 51. A missile without an attack can crash the program
+
+**What happens.** A missile which was made by the action `SPAWN` belongs to no attack. If it hits a thing with a `WEAKNESS_CLASS`, the program crashes.
+
+**Cause.** `P_MissileContact` in `cpp/src/p_action.cc` calls `Weakness_CheckHit` without checking that there is an attack.
+
+**In Rust.** `src/play/p_action.rs` also crashes.
+
+**Possible fix.** Such a missile hits no weak spot.
+
+## 52. A closed pipe can stop the program from ending
+
+**What happens.** If `stderr` is connected to a program which has ended already, such as `head`, EDGE hangs and uses a whole processor, for example with `edge -version 2>&1 >/dev/null | true`.
+
+**Cause.** `I_SignalHandler` in `cpp/src/unx_system.cc` reports a broken pipe (`SIGPIPE`) on `stderr`. This is the broken pipe, so the message causes the next signal.
+
+**In Rust.** The function is still C++.
+
+**Possible fix.** Ignore `SIGPIPE` without a message.

@@ -1,9 +1,10 @@
 use std::path::Path;
 
-use crate::domain::{ArchiveEntry, LumpError};
+use crate::domain::{ArchiveEntry, LumpData, LumpError};
 
-/// One open archive.
-pub trait InboundArchivePort {
+/// One open archive.  Any thread may read it, such as the one of the music
+/// player.
+pub trait InboundArchivePort: Send + Sync {
     /// The file which contains the archive.
     fn path(&self) -> &Path;
 
@@ -11,5 +12,5 @@ pub trait InboundArchivePort {
     fn entries(&self) -> &[ArchiveEntry];
 
     /// Reads the data of `entries()[index]`.
-    fn read(&self, index: usize) -> Result<Vec<u8>, LumpError>;
+    fn read(&self, index: usize) -> Result<LumpData, LumpError>;
 }

@@ -13,7 +13,7 @@ fn a_file_can_be_a_single_lump() {
 
     assert_eq!(archive.entries().len(), 1);
     assert_eq!(&archive.entries()[0].raw_name, b"DEMO1\0\0\0");
-    assert_eq!(archive.read(0).unwrap(), b"demo");
-    assert_eq!(archive.read(0).unwrap(), b"demo");
+    assert_eq!(*archive.read(0).unwrap(), *b"demo");
+    assert_eq!(*archive.read(0).unwrap(), *b"demo");
     assert!(matches!(archive.read(1), Err(LumpError::NoSuchLump)));
 }

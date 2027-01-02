@@ -95,10 +95,10 @@ extern int sfx_volume;  // 0 .. SND_SLIDER_NUM-1
 void S_Init(void);
 void S_Shutdown(void);
 
-void S_StartFX(struct sfx_s *sfx, int category = SNCAT_UI, position_c *pos = NULL, int flags = 0);
+extern "C" void S_StartFX(struct sfx_s *sfx, int category = SNCAT_UI, position_c *pos = NULL, int flags = 0);
 
-void S_StopFX(position_c *pos);
-void S_StopLevelFX(void);
+extern "C" void S_StopFX(position_c *pos);
+extern "C" void S_StopLevelFX(void);
 
 void S_ResumeSound(void);
 void S_PauseSound(void);
@@ -106,7 +106,7 @@ void S_PauseSound(void);
 void S_SoundTicker(void);
 
 void S_ChangeSoundVolume(void);
-void S_ChangeChannelNum(void);
+extern "C" void S_ChangeChannelNum(void);
 
 #endif /* __S_SOUND_H__ */
 

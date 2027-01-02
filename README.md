@@ -12,6 +12,7 @@ one module at a time, without changing the gameplay.
 | `tests/` | Unit tests, named after the file in `src/` they test, and comparisons with the original C++ |
 | `cpp/` | The remaining C++ code |
 | `build.rs` | Compiles `cpp/` and creates `edge.wad` and `edgeds.wad` |
+| `tools/compare/` | Compares the gameplay and the definitions of two versions of EDGE, see its [README](tools/compare/README.md) |
 | `tools/progress.py` | Adds the number of Rust and C/C++ lines in the current commit to `docs/progress.txt` |
 | `data/doom/` | The standard DDF and RTS files and the status bar script (`coal_hud.ec`), packed into `edgeds.wad`, and `coal_api.ec`, packed into `edge.wad` |
 
@@ -37,8 +38,10 @@ the `-ddf` option or from other WADs.
 
 ## Checking that gameplay has not changed
 
-`tests/gameplay.rs` plays four maps with bots and compares every tic with a
-recording of the original C++ version. It needs the Doom WADs and OpenGL, but
+`tests/gameplay.rs` plays eight maps with bots, one of them again with the
+DDF files and the script in `tests/gameplay/features/`, two maps with other
+options, and four changed maps. It compares every tic
+with a recording of an early C++ version. It needs the Doom WADs and OpenGL, but
 does not open a window:
 
     EDGE_TEST_DOOM=/path/to/DOOM.WAD EDGE_TEST_DOOM2=/path/to/DOOM2.WAD \

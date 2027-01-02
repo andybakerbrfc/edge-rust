@@ -17,6 +17,7 @@ use edge_parse::domain::{
 };
 use log::warn;
 
+use crate::domain::RepeatedWarning;
 use crate::service::action_names::THING_ACTIONS;
 use crate::service::damage_fields::set_damage;
 use crate::service::entry_target::{EntryTarget, field_of_group, match_field};
@@ -314,11 +315,10 @@ impl EntryTarget for ThingType {
             reader.tolerate(format!("Bad CHOKE_DAMAGE.VAL value {damage:.6} in DDF."))?;
         }
         check_model_skin(self.model_skin, reader)?;
-        // The C++ version stopped with "More too large DLIGHT_RADIUS values
-        // found...." after three of them.
         let radius = self.lights[0].radius;
         if radius > 512.0 {
-            reader.warn(format!("DLIGHT_RADIUS value {radius:.1} too large (over 512)."));
+            let message = format!("DLIGHT_RADIUS value {radius:.1} too large (over 512).");
+            reader.warn_repeated(&RepeatedWarning::LARGE_LIGHT, message);
         }
         // FIXME: check more stuff
 

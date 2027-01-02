@@ -448,9 +448,6 @@ void SV_SideFinaliseElems(void)
 
 //----------------------------------------------------------------------------
 
-extern std::list<line_t *> active_line_anims;
-extern std::vector<slider_move_t *> active_sliders;
-
 int SV_LineCountElems(void)
 {
 	return numlines;
@@ -484,7 +481,7 @@ void SV_LineCreateElems(int num_elems)
 			num_elems, numlines);
 
 	// clear animate list
-	active_line_anims.clear();
+	P_ClearSpecialLines();
 }
 
 //
@@ -517,15 +514,13 @@ void SV_LineFinaliseElems(void)
 	}
 
 	// scan active parts, regenerate slider_move field
-	std::vector<slider_move_t *>::iterator SMI;
-
-	for (SMI  = active_sliders.begin();
-		 SMI != active_sliders.end();
-		 SMI++)
+	for (int i = 0; i < active_slider_count(); i++)
 	{
-		SYS_ASSERT((*SMI)->line);
+		slider_move_t *smov = active_slider_at(i);
 
-		(*SMI)->line->slider_move = (*SMI);
+		SYS_ASSERT(smov->line);
+
+		smov->line->slider_move = smov;
 	}
 }
 
@@ -594,9 +589,6 @@ void SV_ExfloorFinaliseElems(void)
 
 //----------------------------------------------------------------------------
 
-extern std::list<sector_t *> active_sector_anims;
-extern std::vector<plane_move_t *>  active_planes;
-
 int SV_SectorCountElems(void)
 {
 	return numsectors;
@@ -630,7 +622,7 @@ void SV_SectorCreateElems(int num_elems)
 			num_elems, numsectors);
 
 	// clear animate list
-	active_sector_anims.clear();
+	P_ClearSpecialSectors();
 }
 
 void SV_SectorFinaliseElems(void)
@@ -652,13 +644,9 @@ void SV_SectorFinaliseElems(void)
 	}
 
 	// scan active parts, regenerate floor_move and ceil_move
-	std::vector<plane_move_t *>::iterator PMI;
-
-	for (PMI  = active_planes.begin();
-		 PMI != active_planes.end();
-		 PMI++)
+	for (int i = 0; i < active_plane_count(); i++)
 	{
-		plane_move_t * pmov = *PMI;
+		plane_move_t *pmov = active_plane_at(i);
 
 		SYS_ASSERT(pmov->sector);
 

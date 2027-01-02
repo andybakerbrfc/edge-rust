@@ -25,9 +25,15 @@ name = "edge"
 version = "1.35.0"
 dependencies = [
  "cc",
+ "edge-boom",
  "edge-bsp-gen",
  "edge-coal",
+ "edge-core",
+ "edge-ddf",
  "edge-demo",
+ "edge-lump",
+ "edge-parse",
+ "edge-rts",
  "log",
 ]
 

@@ -38,4 +38,12 @@ impl Strictness {
             warn!("{problem}");
         }
     }
+
+    /// As `warn`, with another target for the log message.  Whoever shows the
+    /// messages can treat this one differently.
+    pub fn warn_as(self, target: &str, problem: SourceProblem) {
+        if self != Strictness::Silent {
+            warn!(target: target, "{problem}");
+        }
+    }
 }

@@ -99,7 +99,6 @@ public:
 
 public:
 	void Default(void);
-	void CopyDetail(const imagedef_c &src);
 
 	// Member vars....
 	epi::strent_c name;
@@ -167,7 +166,6 @@ public:
 
 extern imagedef_container_c imagedefs;
 
-bool DDF_ReadImages(void *data, int size);
 
 #endif  /*__DDF_IMAGE_H__*/
 

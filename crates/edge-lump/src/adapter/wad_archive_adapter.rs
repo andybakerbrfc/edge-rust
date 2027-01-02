@@ -3,7 +3,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use crate::domain::{ArchiveEntry, LumpError};
+use crate::domain::{ArchiveEntry, LumpData, LumpError};
 use crate::port::InboundArchivePort;
 
 const HEADER_SIZE: usize = 12;
@@ -82,22 +82,22 @@ impl InboundArchivePort for WadArchiveAdapter {
         &self.entries
     }
 
-    fn read(&self, index: usize) -> Result<Vec<u8>, LumpError> {
+    fn read(&self, index: usize) -> Result<LumpData, LumpError> {
         let entry = self.entries.get(index).ok_or(LumpError::NoSuchLump)?;
         // markers can have any position
         if entry.size == 0 {
-            return Ok(Vec::new());
+            return Ok(LumpData::from(&[][..]));
         }
         let position = u64::from(self.positions[index]);
         if position + u64::from(entry.size) > self.file_size {
             return Err(LumpError::OutsideFile);
         }
 
-        let mut data = vec![0; entry.size as usize];
-        let mut file = self.file.lock().expect("no other reader panicked");
-        file.seek(SeekFrom::Start(position))?;
-        file.read_exact(&mut data)?;
-        Ok(data)
+        LumpData::read_with(entry.size as usize, |data| {
+            let mut file = self.file.lock().expect("no other reader panicked");
+            file.seek(SeekFrom::Start(position))?;
+            Ok(file.read_exact(data)?)
+        })
     }
 }
 

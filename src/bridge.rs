@@ -7,6 +7,8 @@
 
 use std::ffi::{CStr, c_char, c_int};
 
+use edge_parse::domain::Strictness;
+
 use crate::c_text::to_c;
 use crate::directories::Directories;
 use crate::settings::{bridge_settings_t, gameflags_t};
@@ -62,7 +64,6 @@ unsafe extern "C" {
     );
     unsafe fn bridge_get_settings(settings: *mut bridge_settings_t);
     unsafe fn bridge_set_settings(settings: *const bridge_settings_t);
-    unsafe fn bridge_add_file(name: *const c_char, kind: c_int);
     unsafe fn bridge_set_iwad_base(name: *const c_char);
     unsafe fn bridge_new_game(
         skill: c_int,
@@ -91,6 +92,8 @@ unsafe extern "C" {
     pub safe fn bridge_startup_complete();
     pub safe fn bridge_shutdown();
     pub safe fn bridge_node_progress(percent: c_int);
+    pub safe fn bridge_show_disk_icon();
+    pub safe fn bridge_local_progress(step: c_int, total: c_int);
     pub safe fn bridge_global_progress(step: c_int, size: c_int, total: c_int);
     pub safe fn bridge_turbo_message(scale: c_int);
     pub safe fn bridge_set_turbo(scale: c_int);
@@ -98,7 +101,6 @@ unsafe extern "C" {
     // startup steps, in the order they are used
     pub safe fn bridge_ddf_init();
     pub safe fn bridge_rad_init();
-    pub safe fn bridge_w_init_files();
     pub safe fn bridge_v_init_palette();
     pub safe fn bridge_hu_init();
     pub safe fn bridge_w_init_flats();
@@ -106,8 +108,6 @@ unsafe extern "C" {
     pub safe fn bridge_con_start();
     pub safe fn bridge_verify_edge_wad();
     pub safe fn bridge_m_init_con_vars();
-    pub safe fn bridge_w_read_ddf();
-    pub safe fn bridge_ddf_clean_up();
     pub safe fn bridge_set_language();
     pub safe fn bridge_show_notice();
     pub safe fn bridge_sv_init();
@@ -155,6 +155,13 @@ unsafe extern "C" {
     pub safe fn bridge_sound_shutdown();
     pub safe fn bridge_system_shutdown();
     pub safe fn bridge_sleep(milliseconds: c_int);
+}
+
+unsafe extern "C" {
+    // from `cpp/ddf/main.cc`, set by `bridge_set_settings`
+    static strict_errors: bool;
+    static lax_errors: bool;
+    static no_warnings: bool;
 }
 
 // SAFETY, for all functions below: every pointer which is passed is valid
@@ -216,10 +223,20 @@ pub fn set_settings(settings: &bridge_settings_t) {
     unsafe { bridge_set_settings(settings) }
 }
 
-/// Adds a WAD or other data file to the list of files to load.
-pub fn W_AddRawFilename(name: &[u8], kind: crate::game_files::filekind_e) {
-    let name = to_c(name);
-    unsafe { bridge_add_file(name.as_ptr(), kind as c_int) }
+/// What to do about mistakes in DDF which can be ignored.
+pub fn ddf_strictness() -> Strictness {
+    // SAFETY: only the main thread uses them
+    match unsafe { (strict_errors, no_warnings) } {
+        (true, _) => Strictness::Strict,
+        (false, false) => Strictness::Warn,
+        (false, true) => Strictness::Silent,
+    }
+}
+
+/// Unknown things are no mistake.
+pub fn ddf_is_lax() -> bool {
+    // SAFETY: only the main thread uses it
+    unsafe { lax_errors }
 }
 
 pub fn set_iwad_base(name: &CStr) {

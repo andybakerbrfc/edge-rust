@@ -126,11 +126,16 @@ pub enum RadScriptAction {
         /// 9 at most.
         labels: Vec<String>,
     },
-    /// WAIT_UNTIL_DEAD info: the DDF names of the monsters to wait for.
-    ///
-    /// C++ also stored the tag number to give the monsters which we'll wait on: 70000
-    /// for the first of these actions, 70001 for the next one, and so on.
-    WaitUntilDead { monsters: Vec<String> },
+    /// WAIT_UNTIL_DEAD info
+    WaitUntilDead {
+        /// tag number to give the monsters which we'll wait on
+        ///
+        /// 70000 for the first of these actions, 70001 for the next one, and so on.
+        /// Scripts which are replaced later also count.
+        tag: i32,
+        /// the DDF names of the monsters to wait for
+        monsters: Vec<String>,
+    },
 }
 
 /// `s_tip_t`

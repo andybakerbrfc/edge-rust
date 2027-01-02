@@ -326,10 +326,10 @@ public:
 player_t;
 
 // Player ticcmd builders
-void P_ConsolePlayerBuilder(const player_t *p, void *data, ticcmd_t *dest);
+extern "C" void P_ConsolePlayerBuilder(const player_t *p, void *data, ticcmd_t *dest);
 void P_BotPlayerBuilder(const player_t *p, void *data, ticcmd_t *dest);
 
-void G_ClearBodyQueue(void);
+extern "C" void G_ClearBodyQueue(void);
 void G_DeathMatchSpawnPlayer(player_t *p);
 void G_CoopSpawnPlayer(player_t *p);
 void G_HubSpawnPlayer(player_t *p, int tag);
@@ -344,16 +344,16 @@ void G_PlayerFinishLevel(player_t *p, bool keep_cards);
 void G_MarkPlayerAvatars(void);
 void G_RemoveOldAvatars(void);
 
-bool G_CheckConditions(mobj_t *mo, condition_check_t *cond);
+extern "C" bool G_CheckConditions(mobj_t *mo, condition_check_t *cond);
 
-void G_ClearPlayerStarts(void);
+extern "C" void G_ClearPlayerStarts(void);
 
-void G_AddDeathmatchStart(const spawnpoint_t& point);
-void G_AddCoopStart(const spawnpoint_t& point);
-void G_AddHubStart(const spawnpoint_t& point);
-void G_AddVoodooDoll(const spawnpoint_t& point);
+extern "C" void G_AddDeathmatchStart(const spawnpoint_t& point);
+extern "C" void G_AddCoopStart(const spawnpoint_t& point);
+extern "C" void G_AddHubStart(const spawnpoint_t& point);
+extern "C" void G_AddVoodooDoll(const spawnpoint_t& point);
 
-spawnpoint_t *G_FindCoopPlayer(int pnum);
+extern "C" spawnpoint_t *G_FindCoopPlayer(int pnum);
 
 
 #endif // __E_PLAYER_H__
