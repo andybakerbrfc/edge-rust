@@ -1,0 +1,11 @@
+[package]
+name = "edge-boom"
+version = "0.1.0"
+edition = "2024"
+description = "Reads the lumps with animations and switches of the Boom source port"
+license = "GPL-2.0-or-later"
+publish = false
+
+[dependencies]
+edge-core = { path = "../edge-core" }
+log = "0.4.35"

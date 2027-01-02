@@ -1,0 +1,11 @@
+[package]
+name = "edge-bsp-gen"
+version = "0.1.0"
+edition = "2024"
+description = "Builds the GL nodes of levels: segs, subsectors and the BSP tree"
+license = "GPL-2.0-or-later"
+publish = false
+
+[dependencies]
+libc = "0.2.192"
+log = "0.4.35"

@@ -1,0 +1,12 @@
+[package]
+name = "edge-rts"
+version = "0.1.0"
+edition = "2024"
+description = "Parses RTS files, the scripts of levels"
+license = "GPL-2.0-or-later"
+publish = false
+
+[dependencies]
+edge-core = { path = "../edge-core" }
+edge-parse = { path = "../edge-parse" }
+log = "0.4.35"

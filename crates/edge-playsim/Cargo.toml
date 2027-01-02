@@ -1,0 +1,17 @@
+[package]
+name = "edge-playsim"
+version = "0.1.0"
+edition = "2024"
+description = "The simulation of the game world"
+license = "GPL-2.0-or-later"
+publish = false
+
+[dependencies]
+edge-core = { path = "../edge-core" }
+
+# `tests/events.rs` checks that all of them agree.  The crate itself must not use them.
+[dev-dependencies]
+edge-automap = { path = "../edge-automap" }
+edge-hud = { path = "../edge-hud" }
+edge-renderer = { path = "../edge-renderer" }
+edge-sfx = { path = "../edge-sfx" }

@@ -1,0 +1,10 @@
+[package]
+name = "edge-sfx"
+version = "0.1.0"
+edition = "2024"
+description = "Plays the sound effects"
+license = "GPL-2.0-or-later"
+publish = false
+
+[dependencies]
+edge-core = { path = "../edge-core" }

@@ -1,0 +1,11 @@
+[package]
+name = "edge-automap"
+version = "0.1.0"
+edition = "2024"
+description = "The automap"
+license = "GPL-2.0-or-later"
+publish = false
+
+[dependencies]
+edge-bsp = { path = "../edge-bsp" }
+edge-core = { path = "../edge-core" }

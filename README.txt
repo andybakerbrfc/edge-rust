@@ -2,13 +2,14 @@
 EDGE 1.35 README.TXT
 ====================
 
-Welcome to EDGE, the Enhanced Doom Game Engine.
+Welcome to EDGE, the Enhanced Doom Gaming Engine.
 
 Website: http://edge.sourceforge.net
 
 Archive listing:
   * edge135.exe        - EDGE Executable
   * edge.wad           - EDGE WAD Information, version 6.1
+  * edgeds.wad         - Standard DDF and RTS files and status bar for DOOM
   * demo-XXXX.wad      - Demos of various EDGE features
   * SDL.dll            - Simple DirectMedia Layer, version 1.2.13
   * Changelog-135.txt  - Changes since 1.34
@@ -242,7 +243,6 @@ Command line options:
   -game  <dir>         Game dir, for PARMS, DDF, RTS, WADs, etc.
   -ddf   <dir>         Load external DDF files from the directory.
   -script  <file>      Load external RTS script from the file.
-  -deh     <file> ...  Load external DeHackEd/BEX patch file(s).
   -config  <file>      Config file (normally EDGE.CFG).
   -debug               Enable debug output to file (DEBUG.TXT).
   -nolog               Disable creating the log file (EDGE.LOG).

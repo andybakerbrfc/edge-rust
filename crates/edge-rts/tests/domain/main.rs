@@ -1,0 +1,1 @@
+mod rad_script_define_store;

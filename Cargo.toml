@@ -1,0 +1,52 @@
+[workspace]
+members = ["crates/edge-automap", "crates/edge-boom", "crates/edge-bsp", "crates/edge-bsp-gen", "crates/edge-coal", "crates/edge-core", "crates/edge-ddf", "crates/edge-demo", "crates/edge-hud", "crates/edge-lump", "crates/edge-parse", "crates/edge-playsim", "crates/edge-renderer", "crates/edge-rts", "crates/edge-sfx"]
+# plain `cargo build` and `cargo test` include every crate
+default-members = [".", "crates/edge-automap", "crates/edge-boom", "crates/edge-bsp", "crates/edge-bsp-gen", "crates/edge-coal", "crates/edge-core", "crates/edge-ddf", "crates/edge-demo", "crates/edge-hud", "crates/edge-lump", "crates/edge-parse", "crates/edge-playsim", "crates/edge-renderer", "crates/edge-rts", "crates/edge-sfx"]
+
+[package]
+name = "edge"
+version = "1.35.0"
+edition = "2024"
+description = "EDGE - Enhanced Doom Gaming Engine"
+license = "GPL-2.0-or-later"
+publish = false
+build = "build.rs"
+# lets Cargo refuse a second copy of the C++ half in one program
+links = "edge_cpp"
+
+[lib]
+name = "edge"
+
+[[bin]]
+name = "edge"
+path = "src/main.rs"
+# there is nothing to unit test in main.rs, and `cargo doc` output
+# would collide with the library of the same name
+test = false
+doc = false
+
+[dependencies]
+edge-boom = { path = "crates/edge-boom" }
+edge-bsp-gen = { path = "crates/edge-bsp-gen" }
+edge-coal = { path = "crates/edge-coal" }
+edge-core = { path = "crates/edge-core" }
+edge-ddf = { path = "crates/edge-ddf" }
+edge-demo = { path = "crates/edge-demo" }
+edge-lump = { path = "crates/edge-lump" }
+edge-parse = { path = "crates/edge-parse" }
+edge-rts = { path = "crates/edge-rts" }
+log = "0.4.35"
+
+[build-dependencies]
+cc = { version = "1", features = ["parallel"] }
+
+# A panic must never unwind into C++ frames.
+[profile.dev]
+panic = "abort"
+
+# The node builder was always optimised, and is slow without it.  The results are the same.
+[profile.dev.package.edge-bsp-gen]
+opt-level = 2
+
+[profile.release]
+panic = "abort"
